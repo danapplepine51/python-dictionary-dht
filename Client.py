@@ -7,12 +7,11 @@ import time
 # sys.path.append('gen-py')
 # sys.path.insert(0, glob.glob('/project/song0254/csci5105/lib/thrift-0.15.0/lib/py/build/lib*')[0])
 
-from Chord import Chord
-
 from thrift.transport import TSocket
 from thrift.transport import TTransport
 from thrift.protocol import TBinaryProtocol
 
+from Chord import Chord
 
 def main():
                 

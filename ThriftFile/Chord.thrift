@@ -9,15 +9,20 @@ struct NodeID {
 }
 
 service Chord {
-  void setFingertable(1: list<NodeID> node_list),
+  // void setFingertable(1: list<NodeID> node_list),
   
-  NodeID findSuccesor(1: string key) 
-    throws (1: SystemException systemException),
+  // NodeID findSuccesor(1: string key) 
+  //   throws (1: SystemException systemException),
 
-  NodeID findPredecessor(1: string key) 
-    throws (1: SystemException systemException),
+  // NodeID findPredecessor(1: string key) 
+  //   throws (1: SystemException systemException),
 
-  NodeID getNodeSucc() 
-    throws (1: SystemException systemException),
+  // NodeID getNodeSucc()
+  //   throws (1: SystemException systemException),
 
+  NodeID getNodeForJoin(1: NodeID nodeId),
+
+  // NodeID getNodeForClient(),
+
+  // void PostJoin(),
 }
