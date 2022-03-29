@@ -16,24 +16,17 @@ else:
 from thrift.transport import TTransport, TSocket, TSSLSocket, THttpClient
 from thrift.protocol.TBinaryProtocol import TBinaryProtocol
 
-from DictionaryOps import DictionaryOps
-from DictionaryOps.ttypes import *
+from SuperNodeService import SuperNodeService
+from SuperNodeService.ttypes import *
 
 if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('')
     print('Usage: ' + sys.argv[0] + ' [-h host[:port]] [-u url] [-f[ramed]] [-s[sl]] [-novalidate] [-ca_certs certs] [-keyfile keyfile] [-certfile certfile] function [arg1 [arg2...]]')
     print('')
     print('Functions:')
-    print('  string get(string key)')
-    print('  void put(string key, string value)')
-    print('  NodeID findSuccessor(string key)')
-    print('  NodeID findPredecessor(string key)')
-    print('  NodeID getSuccessor()')
-    print('  NodeID getPredecessor()')
-    print('  void updatePredecessor(NodeID predecessor)')
-    print('  void updateFingerTable(NodeID predecessor, i32 i)')
-    print('  void updateDHT()')
     print('  NodeID getRandomNode()')
+    print('  NodeToJoin getNodeForJoin(NodeID node)')
+    print('  void postJoin(NodeID joined_node)')
     print('')
     sys.exit(0)
 
@@ -110,68 +103,26 @@ else:
     else:
         transport = TTransport.TBufferedTransport(socket)
 protocol = TBinaryProtocol(transport)
-client = DictionaryOps.Client(protocol)
+client = SuperNodeService.Client(protocol)
 transport.open()
 
-if cmd == 'get':
-    if len(args) != 1:
-        print('get requires 1 args')
-        sys.exit(1)
-    pp.pprint(client.get(args[0],))
-
-elif cmd == 'put':
-    if len(args) != 2:
-        print('put requires 2 args')
-        sys.exit(1)
-    pp.pprint(client.put(args[0], args[1],))
-
-elif cmd == 'findSuccessor':
-    if len(args) != 1:
-        print('findSuccessor requires 1 args')
-        sys.exit(1)
-    pp.pprint(client.findSuccessor(args[0],))
-
-elif cmd == 'findPredecessor':
-    if len(args) != 1:
-        print('findPredecessor requires 1 args')
-        sys.exit(1)
-    pp.pprint(client.findPredecessor(args[0],))
-
-elif cmd == 'getSuccessor':
-    if len(args) != 0:
-        print('getSuccessor requires 0 args')
-        sys.exit(1)
-    pp.pprint(client.getSuccessor())
-
-elif cmd == 'getPredecessor':
-    if len(args) != 0:
-        print('getPredecessor requires 0 args')
-        sys.exit(1)
-    pp.pprint(client.getPredecessor())
-
-elif cmd == 'updatePredecessor':
-    if len(args) != 1:
-        print('updatePredecessor requires 1 args')
-        sys.exit(1)
-    pp.pprint(client.updatePredecessor(eval(args[0]),))
-
-elif cmd == 'updateFingerTable':
-    if len(args) != 2:
-        print('updateFingerTable requires 2 args')
-        sys.exit(1)
-    pp.pprint(client.updateFingerTable(eval(args[0]), eval(args[1]),))
-
-elif cmd == 'updateDHT':
-    if len(args) != 0:
-        print('updateDHT requires 0 args')
-        sys.exit(1)
-    pp.pprint(client.updateDHT())
-
-elif cmd == 'getRandomNode':
+if cmd == 'getRandomNode':
     if len(args) != 0:
         print('getRandomNode requires 0 args')
         sys.exit(1)
     pp.pprint(client.getRandomNode())
+
+elif cmd == 'getNodeForJoin':
+    if len(args) != 1:
+        print('getNodeForJoin requires 1 args')
+        sys.exit(1)
+    pp.pprint(client.getNodeForJoin(eval(args[0]),))
+
+elif cmd == 'postJoin':
+    if len(args) != 1:
+        print('postJoin requires 1 args')
+        sys.exit(1)
+    pp.pprint(client.postJoin(eval(args[0]),))
 
 else:
     print('Unrecognized method %s' % cmd)

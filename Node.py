@@ -21,9 +21,9 @@ import random
 import hashlib
 from typing import List
 
-from DictionaryOps import DictionaryOps
-from Chord import Chord
-from Chord.ttypes import NodeID, NodeToJoin, SystemException
+from NodeService import NodeService
+from SuperNodeService import SuperNodeService
+from SuperNodeService.ttypes import NodeID, NodeToJoin, SystemException
 
 
 def getHashedKey(data:str) -> str:
@@ -37,7 +37,7 @@ class FingerTableStructure:
         self.end = end
         self.node: NodeID = node
 
-class DictionaryOpsHandler:
+class NodeServiceHandler:
     def __init__(self, ip='localhost', port=9197):
         self.dictionary = {'Test_Key': 'Test_Value'}
         self.finger_table : List[FingerTableStructure] = []
@@ -74,7 +74,7 @@ class DictionaryOpsHandler:
             transport = TSocket.TSocket(node.ip, node.port)
             transport = TTransport.TBufferedTransport(transport)
             protocol = TBinaryProtocol.TBinaryProtocol(transport)
-            client = DictionaryOps.Client(protocol)
+            client = NodeService.Client(protocol)
             transport.open()
             client.put(key, value)
             transport.close()
@@ -94,7 +94,7 @@ class DictionaryOpsHandler:
             transport = TSocket.TSocket(node.ip, node.port)
             transport = TTransport.TBufferedTransport(transport)
             protocol = TBinaryProtocol.TBinaryProtocol(transport)
-            client = DictionaryOps.Client(protocol)
+            client = NodeService.Client(protocol)
             transport.open()
             client.get(key)
             transport.close()
@@ -161,7 +161,7 @@ class DictionaryOpsHandler:
                     t = TSocket.TSocket(i.node.ip, i.node.port)
                     t = TTransport.TBufferedTransport(t)
                     p = TBinaryProtocol.TBinaryProtocol(t)
-                    c = DictionaryOps.Client(p)
+                    c = NodeService.Client(p)
                     t.open()
                     k = c.findPredecessor(str(key))
                     t.close()
@@ -173,7 +173,7 @@ class DictionaryOpsHandler:
                     t = TSocket.TSocket(i.node.ip, i.node.port)
                     t = TTransport.TBufferedTransport(t)
                     p = TBinaryProtocol.TBinaryProtocol(t)
-                    c = DictionaryOps.Client(p)
+                    c = NodeService.Client(p)
                     t.open()
                     k = c.findPredecessor(str(key))
                     t.close()
@@ -195,7 +195,7 @@ class DictionaryOpsHandler:
         transport = TSocket.TSocket(predecessor.ip, predecessor.port)
         transport = TTransport.TBufferedTransport(transport)
         protocol = TBinaryProtocol.TBinaryProtocol(transport)
-        client = DictionaryOps.Client(protocol)
+        client = NodeService.Client(protocol)
         transport.open()
         successor = client.getSuccessor()
         transport.close()
@@ -209,7 +209,7 @@ class DictionaryOpsHandler:
         transport = TSocket.TSocket(neighbor_node.ip, neighbor_node.port)
         transport = TTransport.TBufferedTransport(transport)
         protocol = TBinaryProtocol.TBinaryProtocol(transport)
-        client = DictionaryOps.Client(protocol)
+        client = NodeService.Client(protocol)
 
         transport.open()
         self.finger_table[0].node = client.findSuccessor(str(self.finger_table[0].first))
@@ -221,7 +221,7 @@ class DictionaryOpsHandler:
         transport = TSocket.TSocket(self.succ.ip, self.succ.port)
         transport = TTransport.TBufferedTransport(transport)
         protocol = TBinaryProtocol.TBinaryProtocol(transport)
-        client = DictionaryOps.Client(protocol)
+        client = NodeService.Client(protocol)
 
         transport.open()
         self.pred = client.getPredecessor()
@@ -239,7 +239,7 @@ class DictionaryOpsHandler:
                 transport = TSocket.TSocket(neighbor_node.ip, neighbor_node.port)
                 transport = TTransport.TBufferedTransport(transport)
                 protocol = TBinaryProtocol.TBinaryProtocol(transport)
-                client = DictionaryOps.Client(protocol)
+                client = NodeService.Client(protocol)
                 transport.open()
                 self.finger_table[i + 1].node = client.findSuccessor(str(self.finger_table[i + 1].first))
                 transport.close()
@@ -262,7 +262,7 @@ class DictionaryOpsHandler:
                 transport = TSocket.TSocket(self.pred.ip, self.pred.port)
                 transport = TTransport.TBufferedTransport(transport)
                 protocol = TBinaryProtocol.TBinaryProtocol(transport)
-                client = DictionaryOps.Client(protocol)
+                client = NodeService.Client(protocol)
                 transport.open()
                 client.updateFingerTable(successor, idx)
                 transport.close()
@@ -277,7 +277,7 @@ class DictionaryOpsHandler:
         sn_transport = TSocket.TSocket(self.super_node_ip, self.super_node_port)
         sn_transport = TTransport.TBufferedTransport(sn_transport)
         sn_protocol = TBinaryProtocol.TBinaryProtocol(sn_transport)
-        sn_client = Chord.Client(sn_protocol)
+        sn_client = SuperNodeService.Client(sn_protocol)
 
         sn_transport.open()
         msg = 'NACK'
@@ -285,7 +285,7 @@ class DictionaryOpsHandler:
             retrieved_node = sn_client.getNodeForJoin(NodeID(id=None, ip=self.ip, port=self.port))
             msg = retrieved_node.assigned_id
         
-        neighbor_node = retrieved_node.given_node
+        neighbor_node = retrieved_node.neighbor_node
         print("Received Node: id:{} ip:{} port:{}".format(neighbor_node.id, neighbor_node.ip, neighbor_node.port))
         
         self.id = int(retrieved_node.assigned_id)
@@ -316,7 +316,7 @@ class DictionaryOpsHandler:
             transport = TSocket.TSocket(self.succ.ip, self.succ.port)
             transport = TTransport.TBufferedTransport(transport)
             protocol = TBinaryProtocol.TBinaryProtocol(transport)
-            client = DictionaryOps.Client(protocol)
+            client = NodeService.Client(protocol)
             transport.open()
             client.updatePredecessor(NodeID(str(self.id), self.ip, self.port))
             transport.close()
@@ -332,7 +332,7 @@ class DictionaryOpsHandler:
                     succ_transport = TSocket.TSocket(self.succ.ip, self.succ.port)
                     succ_transport = TTransport.TBufferedTransport(succ_transport)
                     succ_protocol = TBinaryProtocol.TBinaryProtocol(succ_transport)
-                    succ_client = DictionaryOps.Client(succ_protocol)
+                    succ_client = NodeService.Client(succ_protocol)
                     succ_transport.open()
                     succ_client.updateFingerTable(NodeID(str(self.id), self.ip, int(self.port)), i)
                     succ_transport.close()
@@ -346,16 +346,16 @@ def main():
     node = None
     port = sys.argv[1]
     if port:
-        node = DictionaryOpsHandler(port=int(port))
+        node = NodeServiceHandler(port=int(port))
     else:
-        node = DictionaryOpsHandler()
+        node = NodeServiceHandler()
     node.startJoin()
     node.showFingerTable()
 
     # Finish joining
     print("Start service id:{} ip:{} port:{}".format(node.id, node.ip, node.port))
     handler = node
-    processor = DictionaryOps.Processor(handler)
+    processor = NodeService.Processor(handler)
     transport = TSocket.TServerSocket(host=None, port=node.port)
     tfactory = TTransport.TBufferedTransportFactory()
     pfactory = TBinaryProtocol.TBinaryProtocolFactory()

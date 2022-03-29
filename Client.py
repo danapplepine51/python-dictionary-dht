@@ -14,10 +14,10 @@ from thrift.transport import TSocket
 from thrift.transport import TTransport
 from thrift.protocol import TBinaryProtocol
 
-from DictionaryOps import DictionaryOps
-from Chord import Chord
+from NodeService import NodeService
+from SuperNodeService import SuperNodeService
 
-from Chord.ttypes import NodeID, NodeToJoin, SystemException
+from SuperNodeService.ttypes import NodeID, NodeToJoin, SystemException
 
 
 def parseFile(file_name:str) -> DefaultDict:
@@ -41,7 +41,7 @@ def main():
     # Wrap in a protocol
     sn_protocol = TBinaryProtocol.TBinaryProtocol(sn_transport)
     # Create a client to use the protocol encoder
-    sn_client = Chord.Client(sn_protocol)
+    sn_client = SuperNodeService.Client(sn_protocol)
 
     sn_transport.open()
     node = sn_client.getRandomNode()
@@ -54,7 +54,7 @@ def main():
     # Wrap in a protocol
     protocol = TBinaryProtocol.TBinaryProtocol(transport)
     # Create a client to use the protocol encoder
-    client = DictionaryOps.Client(protocol)
+    client = NodeService.Client(protocol)
 
     # Connect!
     transport.open()

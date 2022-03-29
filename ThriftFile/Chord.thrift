@@ -14,13 +14,6 @@ struct NodeToJoin {
 }
 
 service Chord {
-  // void setFingertable(1: list<NodeID> node_list),
-  
-  // NodeID findSuccesor(1: string key) 
-  //   throws (1: SystemException systemException),
-
-  // NodeID findPredecessor(1: string key) 
-  //   throws (1: SystemException systemException),
 
   NodeID getRandomNode()
     throws (1: SystemException systemException),

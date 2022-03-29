@@ -8,10 +8,10 @@ from thrift.transport import TTransport
 from thrift.protocol import TBinaryProtocol
 from thrift.server import TServer
 
-from Chord import Chord
-from Chord.ttypes import NodeID, NodeToJoin
+from SuperNodeService import SuperNodeService
+from SuperNodeService.ttypes import NodeID, NodeToJoin
 
-class ChordHandler:
+class SuperNodeServiceHandler:
     def __init__(self, mbits=2) -> None:
         self.list_node = []
         self.current_size = 0
@@ -43,13 +43,13 @@ class ChordHandler:
             print("Join first node")
             print("Return node: assigned:{} id:{} ip:{} port:{}".format('0',incomming_node.id, incomming_node.ip, incomming_node.port))
             incomming_node.id = '0'
-            return NodeToJoin(assigned_id='0', given_node=incomming_node)
+            return NodeToJoin(assigned_id='0', neighbor_node=incomming_node)
         else:
             # Return random node
             # random_idx = random.randint(0, self.current_size)
             # print("Random node return id:{}".format(self.list_node[random_idx]))
             neighbor_node = self.list_node[self.current_size - 1]
-            node_to_return = NodeToJoin(assigned_id=str(self.temp[len(self.list_node) - 1]), given_node=neighbor_node)
+            node_to_return = NodeToJoin(assigned_id=str(self.temp[len(self.list_node) - 1]), neighbor_node=neighbor_node)
             print("Return node: assigned:{} id:{} ip:{} port:{}".format(node_to_return.assigned_id, neighbor_node.id, neighbor_node.ip, neighbor_node.port))
             return node_to_return
 
@@ -66,8 +66,8 @@ class ChordHandler:
         
 
 def main():
-    handler = ChordHandler()
-    processor = Chord.Processor(handler)
+    handler = SuperNodeServiceHandler()
+    processor = SuperNodeService.Processor(handler)
     transport = TSocket.TServerSocket(host=None, port=9500)
     tfactory = TTransport.TBufferedTransportFactory()
     pfactory = TBinaryProtocol.TBinaryProtocolFactory()

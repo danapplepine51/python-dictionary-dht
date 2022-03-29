@@ -159,14 +159,14 @@ class NodeToJoin(object):
     """
     Attributes:
      - assigned_id
-     - given_node
+     - neighbor_node
 
     """
 
 
-    def __init__(self, assigned_id=None, given_node=None,):
+    def __init__(self, assigned_id=None, neighbor_node=None,):
         self.assigned_id = assigned_id
-        self.given_node = given_node
+        self.neighbor_node = neighbor_node
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -184,8 +184,8 @@ class NodeToJoin(object):
                     iprot.skip(ftype)
             elif fid == 2:
                 if ftype == TType.STRUCT:
-                    self.given_node = NodeID()
-                    self.given_node.read(iprot)
+                    self.neighbor_node = NodeID()
+                    self.neighbor_node.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -202,9 +202,9 @@ class NodeToJoin(object):
             oprot.writeFieldBegin('assigned_id', TType.STRING, 1)
             oprot.writeString(self.assigned_id.encode('utf-8') if sys.version_info[0] == 2 else self.assigned_id)
             oprot.writeFieldEnd()
-        if self.given_node is not None:
-            oprot.writeFieldBegin('given_node', TType.STRUCT, 2)
-            self.given_node.write(oprot)
+        if self.neighbor_node is not None:
+            oprot.writeFieldBegin('neighbor_node', TType.STRUCT, 2)
+            self.neighbor_node.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -238,7 +238,7 @@ all_structs.append(NodeToJoin)
 NodeToJoin.thrift_spec = (
     None,  # 0
     (1, TType.STRING, 'assigned_id', 'UTF8', None, ),  # 1
-    (2, TType.STRUCT, 'given_node', [NodeID, None], None, ),  # 2
+    (2, TType.STRUCT, 'neighbor_node', [NodeID, None], None, ),  # 2
 )
 fix_spec(all_structs)
 del all_structs
