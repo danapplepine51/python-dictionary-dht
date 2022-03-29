@@ -8,6 +8,11 @@ struct NodeID {
   3: i32 port;
 }
 
+struct NodeToJoin {
+  1: string assigned_id;
+  2: NodeID given_node;
+}
+
 service Chord {
   // void setFingertable(1: list<NodeID> node_list),
   
@@ -20,9 +25,9 @@ service Chord {
   NodeID getNode()
     throws (1: SystemException systemException),
 
-  NodeID getNodeForJoin(1: NodeID nodeId),
+  NodeToJoin getNodeForJoin(1: NodeID node),
 
-  void PostJoin()
+  void postJoin(1: NodeID joined_node)
 
   // NodeID getNodeForClient(),
 

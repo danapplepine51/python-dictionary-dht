@@ -1,5 +1,6 @@
 import hashlib
 from lib2to3.pytree import Node
+from ntpath import join
 import random
 
 from thrift.transport import TSocket
@@ -8,7 +9,7 @@ from thrift.protocol import TBinaryProtocol
 from thrift.server import TServer
 
 from Chord import Chord
-from Chord.ttypes import NodeID
+from Chord.ttypes import NodeID, NodeToJoin
 
 
 def getHashedKey(data:str) -> str:
@@ -27,30 +28,38 @@ class ChordHandler:
     def getNode(self, id:str) -> NodeID:
         return self.list_node[int(id)]
     
-    def getNodeForJoin(self, incomming_node: NodeID) -> NodeID:
+    def getNodeForJoin(self, incomming_node: NodeID) -> NodeToJoin:
         # print("Start to join from ip:{}, port:{}".format(incomming_node.ip, incomming_node.port))
         # id = str(self.current_size * 2**self.m_bits // self.num_nodes)
+        if self.working:
+            return NodeToJoin(assigned_id='NACK', node=incomming_node)
+
+        self.working = True
 
         if not self.list_node:
             # First node. Return its' info
-            incomming_node.id = "0"
-            self.list_node.append(incomming_node)
-            self.current_size += 1
-            print("Return node: id:{} ip:{} port:{}".format(incomming_node.id, incomming_node.ip, incomming_node.port))
-            return incomming_node
+            print("Join first node")
+            print("Return node: assigned:{} id:{} ip:{} port:{}".format('0',incomming_node.id, incomming_node.ip, incomming_node.port))
+            incomming_node.id = '0'
+            return NodeToJoin(assigned_id='0', given_node=incomming_node)
         else:
             # Return random node
             # random_idx = random.randint(0, self.current_size)
             # print("Random node return id:{}".format(self.list_node[random_idx]))
-            incomming_node.id = str(self.temp[self.current_size - 1])
-            node_to_return = self.list_node[self.current_size - 1]
-            self.list_node.append(incomming_node)
-            self.current_size += 1
-            print("Return node: id:{} ip:{} port:{}".format(incomming_node.id, incomming_node.ip, incomming_node.port))
+            neighbor_node = self.list_node[self.current_size - 1]
+            node_to_return = NodeToJoin(assigned_id=str(self.temp[len(self.list_node) - 1]), given_node=neighbor_node)
+            print("Return node: assigned:{} id:{} ip:{} port:{}".format(node_to_return.assigned_id, neighbor_node.id, neighbor_node.ip, neighbor_node.port))
             return node_to_return
 
-    def postJoin():
-        pass
+    def postJoin(self, joined_node:NodeID):
+        print("Node joined: id:{} ip:{} port:{}".format(joined_node.id, joined_node.ip, joined_node.port))
+        
+        self.list_node.append(joined_node)
+        self.working = False
+        
+        ## Temporary
+        print("Joined node list")
+        print(self.list_node)
 
         
 

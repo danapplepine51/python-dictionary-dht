@@ -22,7 +22,7 @@ from typing import List
 
 from DictionaryOps import DictionaryOps
 from Chord import Chord
-from Chord.ttypes import NodeID, SystemException
+from Chord.ttypes import NodeID, NodeToJoin, SystemException
 
 class FingerTableStructure:
     def __init__(self, first=None, end=None, node=None) -> None:
@@ -41,10 +41,14 @@ class DictionaryOpsHandler:
         self.succ = 0
         self.pred = 0
         self.super_node_ip = 'localhost'
-        self.super_node_port = 9200
+        self.super_node_port = 9500
         self.mbits = 2
         self.key_space = 2**self.mbits
-        
+    
+
+    ####################################################
+    # Functions for put and get
+    ####################################################
     def put(self, key, value):
         print("Setting request from client: {}, value: {}".format(key, value))
         self.dictionary[key] = value
@@ -58,10 +62,19 @@ class DictionaryOpsHandler:
 
     def getPredecessor(self) -> NodeID:
         return self.pred
+    
+    def showFingerTable(self) ->List[FingerTableStructure]:
+        print("######################################")
+        for finger in self.finger_table:
+            print("Range: {} To {}".format(finger.first, finger.end))
+            print("id:{} ip:{} port:{}".format(finger.node.id, finger.node.ip, finger.node.port))
+        print("######################################")
+        return self.finger_table
 
+    ####################################################
+    # Functions for joining managing table
+    ####################################################
     def inRange(self, id:int, idx_start:int, idx_end:int) -> bool:
-
-        # E.g. (15,0), (3,4) then entire space becomes the range
         if (idx_end - idx_start + self.key_space) % self.key_space == 1:
             return True
 
@@ -83,10 +96,16 @@ class DictionaryOpsHandler:
     #     return self.pred
     
     def findPredecessor(self, key:str) -> NodeID:
-        print("Find Predecessor id:{}".format(key))
+        # print("Find Predecessor id:{}".format(key))
         # if not len(self.finger_table):
         #     raise SystemException("Find Pred Error - Finger table is missing")
         key = int(key)
+        # successor = self.getSuccessor()
+        # print("###########################")
+        # print("This: id:{}, ip:{}, port:{}".format(self.id, self.ip, self.port))
+        # print("Successor: id:{}, ip:{}, port:{}".format(successor.id, successor.ip, successor.port))
+        # print("###########################")
+        
         if self.id >= int(self.finger_table[0].node.id):
             if not (key <= self.id and key > int(self.finger_table[0].node.id)):
                 return NodeID(id=str(self.id), ip=self.ip, port=int(self.port))
@@ -105,7 +124,7 @@ class DictionaryOpsHandler:
                     k = c.findPredecessor(str(key))
                     t.close()
                     return k
-            # raise SystemException("Find Pred Error - Cannot find pred 1")
+            # raise SystemException("Cannot find predecessor. Exception")
         else:
             for i in reversed(self.finger_table):
                 if int(i.node.id) > self.id and int(i.node.id) <= key:
@@ -117,10 +136,10 @@ class DictionaryOpsHandler:
                     k = c.findPredecessor(str(key))
                     t.close()
                     return k
-            # raise SystemException("Find Pred Error - Cannot find pred 2")
+            # raise SystemException("Cannot find predecessor. Exception")
 
     def findSuccessor(self, key:str) -> NodeID:
-        print("Find Sucessor of id:{}".format(key))
+        # print("Find Sucessor of id:{}".format(key))
         # if not len(self.finger_table):
         #     raise SystemException("Find Succ Error - Finger table is missing")
 
@@ -130,7 +149,7 @@ class DictionaryOpsHandler:
         if predecessor.ip == self.ip and predecessor.port == self.port:
             return self.getPredecessor()
 
-        # RPC
+        # RPC call
         transport = TSocket.TSocket(predecessor.ip, predecessor.port)
         transport = TTransport.TBufferedTransport(transport)
         protocol = TBinaryProtocol.TBinaryProtocol(transport)
@@ -144,7 +163,7 @@ class DictionaryOpsHandler:
     def initTable(self, neighbor_node: NodeID):
 
         # Get successor from neighbor
-        print("Get successor from neighbor from id:{} ip:{} port:{}".format(neighbor_node.id, neighbor_node.ip, neighbor_node.port))
+        # print("Get successor from neighbor from id:{} ip:{} port:{}".format(neighbor_node.id, neighbor_node.ip, neighbor_node.port))
         transport = TSocket.TSocket(neighbor_node.ip, neighbor_node.port)
         transport = TTransport.TBufferedTransport(transport)
         protocol = TBinaryProtocol.TBinaryProtocol(transport)
@@ -156,7 +175,7 @@ class DictionaryOpsHandler:
         transport.close()
 
         # Get the predecessor node from neighbor
-        print("Get predecessor from id:{} ip:{} port:{}".format(self.succ.id, self.succ.ip, self.succ.port))
+        # print("Get predecessor from id:{} ip:{} port:{}".format(self.succ.id, self.succ.ip, self.succ.port))
         transport = TSocket.TSocket(self.succ.ip, self.succ.port)
         transport = TTransport.TBufferedTransport(transport)
         protocol = TBinaryProtocol.TBinaryProtocol(transport)
@@ -184,7 +203,7 @@ class DictionaryOpsHandler:
                 transport.close()
     
     def updateFingerTable(self, successor:NodeID, idx:int):
-        print("Update Finger Invoked")
+        # print("Update Finger Invoked")
         successor_id = int(successor.id)
         idx1 = (int(self.id) - 1 + self.key_space) % self.key_space
         finger_id = int(self.finger_table[idx].node.id)
@@ -206,47 +225,50 @@ class DictionaryOpsHandler:
                 client.updateFingerTable(successor, idx)
                 transport.close()
 
+        self.showFingerTable()
+
     def updatePredecessor(self, predecessor=NodeID):
         self.pred = predecessor
 
     ## Node to SuperNode
     def startJoin(self):
-        # Make socket
         sn_transport = TSocket.TSocket(self.super_node_ip, self.super_node_port)
-        # Buffering is critical. Raw sockets are very slow
         sn_transport = TTransport.TBufferedTransport(sn_transport)
-        # Wrap in a protocol
         sn_protocol = TBinaryProtocol.TBinaryProtocol(sn_transport)
-        # Create a client to use the protocol encoder
         sn_client = Chord.Client(sn_protocol)
 
-        # Connect!
         sn_transport.open()
-        thisNode = NodeID(id=None, ip=self.ip, port=self.port)
-        retrieved_node = sn_client.getNodeForJoin(thisNode)
-        print("Received Node: id:{} ip:{} port:{}".format(retrieved_node.id, retrieved_node.ip, retrieved_node.port))
+        msg = 'NACK'
+        while(msg == 'NACK'):
+            retrieved_node = sn_client.getNodeForJoin(NodeID(id=None, ip=self.ip, port=self.port))
+            msg = retrieved_node.assigned_id
         
-        self.id = int(retrieved_node.id)
-        neighbor_node_ip = retrieved_node.ip
-        neighbor_node_port = retrieved_node.port
+        neighbor_node = retrieved_node.given_node
+        print("Received Node: id:{} ip:{} port:{}".format(neighbor_node.id, neighbor_node.ip, neighbor_node.port))
+        
+        self.id = int(retrieved_node.assigned_id)
+        neighbor_node_ip = neighbor_node.ip
+        neighbor_node_port = neighbor_node.port
 
-        # Only fill up the finger table with id
+        # Only fill up the finger table with id (Initialization)
         for i in range(0, self.mbits):
             first = (int(self.id) + 2**i) % self.key_space
             end = (int(self.id) + 2**(i+1)) % self.key_space
             self.finger_table.append(FingerTableStructure(first=first, end=end))
             print("First: {}".format(first))
+
         # This node is the first to join
         if self.ip == neighbor_node_ip and self.port == neighbor_node_port:
             # Create finger table with same node information
             for i in range(0, self.mbits):
-                self.finger_table[i].node = retrieved_node
+                self.finger_table[i].node = neighbor_node
                 
-            self.succ = retrieved_node
-            self.pred = retrieved_node
+            self.succ = neighbor_node
+            self.pred = neighbor_node
         else:
+            # If the node is not the first to join. Need to update table
             # Get successor node from neighbor
-            self.initTable(retrieved_node)
+            self.initTable(neighbor_node=neighbor_node)
 
             # Update successor's predecessor
             transport = TSocket.TSocket(self.succ.ip, self.succ.port)
@@ -274,42 +296,9 @@ class DictionaryOpsHandler:
                     succ_transport.close()
             
         # Join is complete
+        sn_client.postJoin(joined_node=NodeID(id=str(self.id), ip=self.ip, port=self.port))
         sn_transport.close()
-            # // now that join is complete
-            # System.out.println("DHT Join Completed Successfully!");
-            # snclient.PostJoin(address, port);
-            # sntransport.close();
-            # System.out.print(getNodeDetails());
-
-        # Checking Node is valid
-        # print("Do Something here")
-
-        # client.postJoin()
-        # Close!
         
-
-
-def serveDictionary(node: DictionaryOpsHandler):
-        print("Start service id:{} ip:{} port:{}".format(node.id, node.ip, node.port))
-        handler = node
-        processor = DictionaryOps.Processor(handler)
-        transport = TSocket.TServerSocket(host=None, port=node.port)
-        tfactory = TTransport.TBufferedTransportFactory()
-        pfactory = TBinaryProtocol.TBinaryProtocolFactory()
-
-        server = TServer.TSimpleServer(processor, transport, tfactory, pfactory)
-
-        # You could do one of these for a multithreaded server
-        # server = TServer.TThreadedServer(
-        #     processor, transport, tfactory, pfactory)
-        # server = TServer.TThreadPoolServer(
-        #     processor, transport, tfactory, pfactory)
-        try:
-            print('Starting the server...')
-            server.serve()
-        except:
-            print('Exception')
-        print('done.')
 
 def main():
     node = None
@@ -319,8 +308,31 @@ def main():
     else:
         node = DictionaryOpsHandler()
     node.startJoin()
-    serveDictionary(node)
-    
+    node.showFingerTable()
+
+    # Finish joining
+    print("Start service id:{} ip:{} port:{}".format(node.id, node.ip, node.port))
+    handler = node
+    processor = DictionaryOps.Processor(handler)
+    transport = TSocket.TServerSocket(host=None, port=node.port)
+    tfactory = TTransport.TBufferedTransportFactory()
+    pfactory = TBinaryProtocol.TBinaryProtocolFactory()
+
+    server = TServer.TSimpleServer(processor, transport, tfactory, pfactory)
+
+    # You could do one of these for a multithreaded server
+    # server = TServer.TThreadedServer(
+    #     processor, transport, tfactory, pfactory)
+    # server = TServer.TThreadPoolServer(
+    #     processor, transport, tfactory, pfactory)
+    try:
+        print('Starting the server...')
+        server.serve()
+    except Exception as excp:
+        print(type(excp))
+        print(excp.args)
+        print(excp)
+    print('done.')
 
 if __name__ == '__main__':
     main()

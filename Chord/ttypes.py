@@ -153,6 +153,75 @@ class NodeID(object):
 
     def __ne__(self, other):
         return not (self == other)
+
+
+class NodeToJoin(object):
+    """
+    Attributes:
+     - assigned_id
+     - given_node
+
+    """
+
+
+    def __init__(self, assigned_id=None, given_node=None,):
+        self.assigned_id = assigned_id
+        self.given_node = given_node
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    self.assigned_id = iprot.readString().decode('utf-8') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.given_node = NodeID()
+                    self.given_node.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('NodeToJoin')
+        if self.assigned_id is not None:
+            oprot.writeFieldBegin('assigned_id', TType.STRING, 1)
+            oprot.writeString(self.assigned_id.encode('utf-8') if sys.version_info[0] == 2 else self.assigned_id)
+            oprot.writeFieldEnd()
+        if self.given_node is not None:
+            oprot.writeFieldBegin('given_node', TType.STRUCT, 2)
+            self.given_node.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
 all_structs.append(SystemException)
 SystemException.thrift_spec = (
     None,  # 0
@@ -164,6 +233,12 @@ NodeID.thrift_spec = (
     (1, TType.STRING, 'id', 'UTF8', None, ),  # 1
     (2, TType.STRING, 'ip', 'UTF8', None, ),  # 2
     (3, TType.I32, 'port', None, None, ),  # 3
+)
+all_structs.append(NodeToJoin)
+NodeToJoin.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'assigned_id', 'UTF8', None, ),  # 1
+    (2, TType.STRUCT, 'given_node', [NodeID, None], None, ),  # 2
 )
 fix_spec(all_structs)
 del all_structs

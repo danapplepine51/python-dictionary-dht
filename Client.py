@@ -3,6 +3,7 @@ from re import L
 import sys
 import glob
 import time
+from typing import DefaultDict
 
 # sys.path.append('gen-py')
 # sys.path.insert(0, glob.glob('/project/song0254/csci5105/lib/thrift-0.15.0/lib/py/build/lib*')[0])
@@ -13,10 +14,21 @@ from thrift.protocol import TBinaryProtocol
 
 from DictionaryOps import DictionaryOps
 
+def parseFile(file_name:str) -> DefaultDict:
+    dictionary = {}
+    with open(file_name, 'r') as f:
+        lines = f.readlines()
+        for i in range(0, len(lines) - 1, 2):
+            word = lines[i].rstrip('\n')
+            temp = lines[i+1].rstrip('\n')
+            meaning = temp.split(": ")[1]
+            dictionary[word] = meaning
+    return dictionary
+
 def main():
                 
     # Make socket
-    transport = TSocket.TSocket('localhost', 9197)
+    transport = TSocket.TSocket('localhost', 9400)
 
     # Buffering is critical. Raw sockets are very slow
     transport = TTransport.TBufferedTransport(transport)
@@ -45,4 +57,4 @@ def main():
     
 
 if __name__ == '__main__':
-    main()
+    print(parseFile("Data/dictionary_sample.txt"))

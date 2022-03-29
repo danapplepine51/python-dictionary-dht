@@ -22,15 +22,20 @@ class Iface(object):
     def getNode(self):
         pass
 
-    def getNodeForJoin(self, nodeId):
+    def getNodeForJoin(self, node):
         """
         Parameters:
-         - nodeId
+         - node
 
         """
         pass
 
-    def PostJoin(self):
+    def postJoin(self, joined_node):
+        """
+        Parameters:
+         - joined_node
+
+        """
         pass
 
 
@@ -69,19 +74,19 @@ class Client(Iface):
             raise result.systemException
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getNode failed: unknown result")
 
-    def getNodeForJoin(self, nodeId):
+    def getNodeForJoin(self, node):
         """
         Parameters:
-         - nodeId
+         - node
 
         """
-        self.send_getNodeForJoin(nodeId)
+        self.send_getNodeForJoin(node)
         return self.recv_getNodeForJoin()
 
-    def send_getNodeForJoin(self, nodeId):
+    def send_getNodeForJoin(self, node):
         self._oprot.writeMessageBegin('getNodeForJoin', TMessageType.CALL, self._seqid)
         args = getNodeForJoin_args()
-        args.nodeId = nodeId
+        args.node = node
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
@@ -101,18 +106,24 @@ class Client(Iface):
             return result.success
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getNodeForJoin failed: unknown result")
 
-    def PostJoin(self):
-        self.send_PostJoin()
-        self.recv_PostJoin()
+    def postJoin(self, joined_node):
+        """
+        Parameters:
+         - joined_node
 
-    def send_PostJoin(self):
-        self._oprot.writeMessageBegin('PostJoin', TMessageType.CALL, self._seqid)
-        args = PostJoin_args()
+        """
+        self.send_postJoin(joined_node)
+        self.recv_postJoin()
+
+    def send_postJoin(self, joined_node):
+        self._oprot.writeMessageBegin('postJoin', TMessageType.CALL, self._seqid)
+        args = postJoin_args()
+        args.joined_node = joined_node
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
 
-    def recv_PostJoin(self):
+    def recv_postJoin(self):
         iprot = self._iprot
         (fname, mtype, rseqid) = iprot.readMessageBegin()
         if mtype == TMessageType.EXCEPTION:
@@ -120,7 +131,7 @@ class Client(Iface):
             x.read(iprot)
             iprot.readMessageEnd()
             raise x
-        result = PostJoin_result()
+        result = postJoin_result()
         result.read(iprot)
         iprot.readMessageEnd()
         return
@@ -132,7 +143,7 @@ class Processor(Iface, TProcessor):
         self._processMap = {}
         self._processMap["getNode"] = Processor.process_getNode
         self._processMap["getNodeForJoin"] = Processor.process_getNodeForJoin
-        self._processMap["PostJoin"] = Processor.process_PostJoin
+        self._processMap["postJoin"] = Processor.process_postJoin
         self._on_message_begin = None
 
     def on_message_begin(self, func):
@@ -187,7 +198,7 @@ class Processor(Iface, TProcessor):
         iprot.readMessageEnd()
         result = getNodeForJoin_result()
         try:
-            result.success = self._handler.getNodeForJoin(args.nodeId)
+            result.success = self._handler.getNodeForJoin(args.node)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
@@ -204,13 +215,13 @@ class Processor(Iface, TProcessor):
         oprot.writeMessageEnd()
         oprot.trans.flush()
 
-    def process_PostJoin(self, seqid, iprot, oprot):
-        args = PostJoin_args()
+    def process_postJoin(self, seqid, iprot, oprot):
+        args = postJoin_args()
         args.read(iprot)
         iprot.readMessageEnd()
-        result = PostJoin_result()
+        result = postJoin_result()
         try:
-            self._handler.PostJoin()
+            self._handler.postJoin(args.joined_node)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
@@ -222,7 +233,7 @@ class Processor(Iface, TProcessor):
             logging.exception('Unexpected exception in handler')
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
-        oprot.writeMessageBegin("PostJoin", msg_type, seqid)
+        oprot.writeMessageBegin("postJoin", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
@@ -351,13 +362,13 @@ getNode_result.thrift_spec = (
 class getNodeForJoin_args(object):
     """
     Attributes:
-     - nodeId
+     - node
 
     """
 
 
-    def __init__(self, nodeId=None,):
-        self.nodeId = nodeId
+    def __init__(self, node=None,):
+        self.node = node
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -370,8 +381,8 @@ class getNodeForJoin_args(object):
                 break
             if fid == 1:
                 if ftype == TType.STRUCT:
-                    self.nodeId = NodeID()
-                    self.nodeId.read(iprot)
+                    self.node = NodeID()
+                    self.node.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -384,9 +395,9 @@ class getNodeForJoin_args(object):
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
         oprot.writeStructBegin('getNodeForJoin_args')
-        if self.nodeId is not None:
-            oprot.writeFieldBegin('nodeId', TType.STRUCT, 1)
-            self.nodeId.write(oprot)
+        if self.node is not None:
+            oprot.writeFieldBegin('node', TType.STRUCT, 1)
+            self.node.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -407,7 +418,7 @@ class getNodeForJoin_args(object):
 all_structs.append(getNodeForJoin_args)
 getNodeForJoin_args.thrift_spec = (
     None,  # 0
-    (1, TType.STRUCT, 'nodeId', [NodeID, None], None, ),  # 1
+    (1, TType.STRUCT, 'node', [NodeID, None], None, ),  # 1
 )
 
 
@@ -433,7 +444,7 @@ class getNodeForJoin_result(object):
                 break
             if fid == 0:
                 if ftype == TType.STRUCT:
-                    self.success = NodeID()
+                    self.success = NodeToJoin()
                     self.success.read(iprot)
                 else:
                     iprot.skip(ftype)
@@ -469,11 +480,74 @@ class getNodeForJoin_result(object):
         return not (self == other)
 all_structs.append(getNodeForJoin_result)
 getNodeForJoin_result.thrift_spec = (
-    (0, TType.STRUCT, 'success', [NodeID, None], None, ),  # 0
+    (0, TType.STRUCT, 'success', [NodeToJoin, None], None, ),  # 0
 )
 
 
-class PostJoin_args(object):
+class postJoin_args(object):
+    """
+    Attributes:
+     - joined_node
+
+    """
+
+
+    def __init__(self, joined_node=None,):
+        self.joined_node = joined_node
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.joined_node = NodeID()
+                    self.joined_node.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('postJoin_args')
+        if self.joined_node is not None:
+            oprot.writeFieldBegin('joined_node', TType.STRUCT, 1)
+            self.joined_node.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(postJoin_args)
+postJoin_args.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'joined_node', [NodeID, None], None, ),  # 1
+)
+
+
+class postJoin_result(object):
 
 
     def read(self, iprot):
@@ -494,7 +568,7 @@ class PostJoin_args(object):
         if oprot._fast_encode is not None and self.thrift_spec is not None:
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
-        oprot.writeStructBegin('PostJoin_args')
+        oprot.writeStructBegin('postJoin_result')
         oprot.writeFieldStop()
         oprot.writeStructEnd()
 
@@ -511,51 +585,8 @@ class PostJoin_args(object):
 
     def __ne__(self, other):
         return not (self == other)
-all_structs.append(PostJoin_args)
-PostJoin_args.thrift_spec = (
-)
-
-
-class PostJoin_result(object):
-
-
-    def read(self, iprot):
-        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
-            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
-            return
-        iprot.readStructBegin()
-        while True:
-            (fname, ftype, fid) = iprot.readFieldBegin()
-            if ftype == TType.STOP:
-                break
-            else:
-                iprot.skip(ftype)
-            iprot.readFieldEnd()
-        iprot.readStructEnd()
-
-    def write(self, oprot):
-        if oprot._fast_encode is not None and self.thrift_spec is not None:
-            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
-            return
-        oprot.writeStructBegin('PostJoin_result')
-        oprot.writeFieldStop()
-        oprot.writeStructEnd()
-
-    def validate(self):
-        return
-
-    def __repr__(self):
-        L = ['%s=%r' % (key, value)
-             for key, value in self.__dict__.items()]
-        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
-
-    def __eq__(self, other):
-        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
-
-    def __ne__(self, other):
-        return not (self == other)
-all_structs.append(PostJoin_result)
-PostJoin_result.thrift_spec = (
+all_structs.append(postJoin_result)
+postJoin_result.thrift_spec = (
 )
 fix_spec(all_structs)
 del all_structs
