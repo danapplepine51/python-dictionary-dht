@@ -33,6 +33,7 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('  void updatePredecessor(NodeID predecessor)')
     print('  void updateFingerTable(NodeID predecessor, i32 i)')
     print('  void updateDHT()')
+    print('  NodeID getRandomNode()')
     print('')
     sys.exit(0)
 
@@ -165,6 +166,12 @@ elif cmd == 'updateDHT':
         print('updateDHT requires 0 args')
         sys.exit(1)
     pp.pprint(client.updateDHT())
+
+elif cmd == 'getRandomNode':
+    if len(args) != 0:
+        print('getRandomNode requires 0 args')
+        sys.exit(1)
+    pp.pprint(client.getRandomNode())
 
 else:
     print('Unrecognized method %s' % cmd)

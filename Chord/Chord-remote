@@ -24,7 +24,7 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('Usage: ' + sys.argv[0] + ' [-h host[:port]] [-u url] [-f[ramed]] [-s[sl]] [-novalidate] [-ca_certs certs] [-keyfile keyfile] [-certfile certfile] function [arg1 [arg2...]]')
     print('')
     print('Functions:')
-    print('  NodeID getNode()')
+    print('  NodeID getRandomNode()')
     print('  NodeToJoin getNodeForJoin(NodeID node)')
     print('  void postJoin(NodeID joined_node)')
     print('')
@@ -106,11 +106,11 @@ protocol = TBinaryProtocol(transport)
 client = Chord.Client(protocol)
 transport.open()
 
-if cmd == 'getNode':
+if cmd == 'getRandomNode':
     if len(args) != 0:
-        print('getNode requires 0 args')
+        print('getRandomNode requires 0 args')
         sys.exit(1)
-    pp.pprint(client.getNode())
+    pp.pprint(client.getRandomNode())
 
 elif cmd == 'getNodeForJoin':
     if len(args) != 1:

@@ -22,7 +22,7 @@ service Chord {
   // NodeID findPredecessor(1: string key) 
   //   throws (1: SystemException systemException),
 
-  NodeID getNode()
+  NodeID getRandomNode()
     throws (1: SystemException systemException),
 
   NodeToJoin getNodeForJoin(1: NodeID node),

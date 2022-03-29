@@ -11,12 +11,6 @@ from thrift.server import TServer
 from Chord import Chord
 from Chord.ttypes import NodeID, NodeToJoin
 
-
-def getHashedKey(data:str) -> str:
-    # temp = hashlib.sha1(data.encode('utf8')).hexdigest()
-    # temp = int(temp, 16) % 2**num_nodes
-    return hashlib.sha1(data.encode('utf8')).hexdigest()
-
 class ChordHandler:
     def __init__(self, mbits=2) -> None:
         self.list_node = []
@@ -24,9 +18,17 @@ class ChordHandler:
         self.mbits = mbits
         self.working = False
         self.temp = [1, 3, 2]
+    
+    def getHashedKey(self, data:str) -> str:
+        # temp = hashlib.sha1(data.encode('utf8')).hexdigest()
+        # temp = int(temp, 16) % 2**num_nodes
+        return hashlib.sha1(data.encode('utf8')).hexdigest() % 2 ** self.mbits
 
-    def getNode(self, id:str) -> NodeID:
-        return self.list_node[int(id)]
+    def getRandomNode(self) -> NodeID:
+        # Return random node
+        random_idx = random.randint(0, len(self.list_node)-1)
+        print("Random node return index:{}".format(random_idx))
+        return self.list_node[random_idx]
     
     def getNodeForJoin(self, incomming_node: NodeID) -> NodeToJoin:
         # print("Start to join from ip:{}, port:{}".format(incomming_node.ip, incomming_node.port))

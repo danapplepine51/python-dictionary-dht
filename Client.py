@@ -3,7 +3,9 @@ from re import L
 import sys
 import glob
 import time
+import hashlib
 from typing import DefaultDict
+from webbrowser import Chrome
 
 # sys.path.append('gen-py')
 # sys.path.insert(0, glob.glob('/project/song0254/csci5105/lib/thrift-0.15.0/lib/py/build/lib*')[0])
@@ -13,6 +15,10 @@ from thrift.transport import TTransport
 from thrift.protocol import TBinaryProtocol
 
 from DictionaryOps import DictionaryOps
+from Chord import Chord
+
+from Chord.ttypes import NodeID, NodeToJoin, SystemException
+
 
 def parseFile(file_name:str) -> DefaultDict:
     dictionary = {}
@@ -23,38 +29,44 @@ def parseFile(file_name:str) -> DefaultDict:
             temp = lines[i+1].rstrip('\n')
             meaning = temp.split(": ")[1]
             dictionary[word] = meaning
+        
     return dictionary
 
 def main():
                 
     # Make socket
-    transport = TSocket.TSocket('localhost', 9400)
+    sn_transport = TSocket.TSocket('localhost', 9500)
+    # Buffering is critical. Raw sockets are very slow
+    sn_transport = TTransport.TBufferedTransport(sn_transport)
+    # Wrap in a protocol
+    sn_protocol = TBinaryProtocol.TBinaryProtocol(sn_transport)
+    # Create a client to use the protocol encoder
+    sn_client = Chord.Client(sn_protocol)
 
+    sn_transport.open()
+    node = sn_client.getRandomNode()
+    sn_transport.close()
+
+    # Make socket
+    transport = TSocket.TSocket(node.ip, node.port)
     # Buffering is critical. Raw sockets are very slow
     transport = TTransport.TBufferedTransport(transport)
-
     # Wrap in a protocol
     protocol = TBinaryProtocol.TBinaryProtocol(transport)
-
     # Create a client to use the protocol encoder
     client = DictionaryOps.Client(protocol)
 
     # Connect!
     transport.open()
-
-    msg = client.put("Test_key", "Test_value")
-    msg = client.get("Test_Key")
+    msg = client.put("Test_key1", "Test_value1")
+    msg = client.put("Test_key2", "Test_value2")
+    msg = client.get("Test_key1")
     print(msg)
 
     # Close!
     transport.close()
-
-    ## For autograding script detection
-    # if is_test:
-    #     return msg
-    # else:
-    #     time.sleep(180)
     
 
 if __name__ == '__main__':
-    print(parseFile("Data/dictionary_sample.txt"))
+    # print(parseFile("Data/dictionary_sample.txt"))
+    main()

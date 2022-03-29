@@ -1,7 +1,7 @@
 import glob
 from lib2to3.pytree import Node
 from platform import node
-from re import finditer
+from re import I, finditer
 import sys
 import os
 from typing import DefaultDict
@@ -18,11 +18,18 @@ from os.path import isfile, join
 import threading
 import time
 import random
+import hashlib
 from typing import List
 
 from DictionaryOps import DictionaryOps
 from Chord import Chord
 from Chord.ttypes import NodeID, NodeToJoin, SystemException
+
+
+def getHashedKey(data:str) -> str:
+        hash = hashlib.sha1(data.encode('utf8')).hexdigest()
+        key = int(hash, 16) % 2**2
+        return key
 
 class FingerTableStructure:
     def __init__(self, first=None, end=None, node=None) -> None:
@@ -49,13 +56,48 @@ class DictionaryOpsHandler:
     ####################################################
     # Functions for put and get
     ####################################################
-    def put(self, key, value):
+    def put(self, key:str, value:str):
         print("Setting request from client: {}, value: {}".format(key, value))
-        self.dictionary[key] = value
+        hashed_key = getHashedKey(key)
+        # The key belongs to this node
+        if self.inRange(int(hashed_key), int(self.pred.id), (int(self.id) + 1) % self.key_space):
+            print("Putting value of key:{} into id:{}".format(key, self.id))
+            self.dictionary[key] = value
+        else:
+            # Find the node
+            node = None
+
+            for i in range(self.mbits, -1, -1):
+                if self.inRange(int(key), int(self.finger_table[i].first - 1 + self.key_space) % self.key_space, self.finger_table[i].end):
+                    node = self.finger_table[i].node
+
+            transport = TSocket.TSocket(node.ip, node.port)
+            transport = TTransport.TBufferedTransport(transport)
+            protocol = TBinaryProtocol.TBinaryProtocol(transport)
+            client = DictionaryOps.Client(protocol)
+            transport.open()
+            client.put(key, value)
+            transport.close()
 
     def get(self, key):
         print("Getting request from client: " + key)
-        return self.dictionary[key]
+        # The key belongs to this node
+        hashed_key = getHashedKey(key)
+        if self.inRange(int(hashed_key), int(self.pred.id), (int(self.id) + 1) % self.key_space):
+            print("Getting value of key:{} from id:{}".format(key, self.id))
+            return self.dictionary[key]
+        else:
+            for i in range(self.mbits, -1, -1):
+                if self.inRange(int(key), int(self.finger_table[i].first - 1 + self.key_space) % self.key_space, self.finger_table[i].end):
+                    node = self.finger_table[i].node
+
+            transport = TSocket.TSocket(node.ip, node.port)
+            transport = TTransport.TBufferedTransport(transport)
+            protocol = TBinaryProtocol.TBinaryProtocol(transport)
+            client = DictionaryOps.Client(protocol)
+            transport.open()
+            client.get(key)
+            transport.close()
     
     def getSuccessor(self) -> NodeID:
         return self.succ

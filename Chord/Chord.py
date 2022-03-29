@@ -19,7 +19,7 @@ all_structs = []
 
 
 class Iface(object):
-    def getNode(self):
+    def getRandomNode(self):
         pass
 
     def getNodeForJoin(self, node):
@@ -46,18 +46,18 @@ class Client(Iface):
             self._oprot = oprot
         self._seqid = 0
 
-    def getNode(self):
-        self.send_getNode()
-        return self.recv_getNode()
+    def getRandomNode(self):
+        self.send_getRandomNode()
+        return self.recv_getRandomNode()
 
-    def send_getNode(self):
-        self._oprot.writeMessageBegin('getNode', TMessageType.CALL, self._seqid)
-        args = getNode_args()
+    def send_getRandomNode(self):
+        self._oprot.writeMessageBegin('getRandomNode', TMessageType.CALL, self._seqid)
+        args = getRandomNode_args()
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
 
-    def recv_getNode(self):
+    def recv_getRandomNode(self):
         iprot = self._iprot
         (fname, mtype, rseqid) = iprot.readMessageBegin()
         if mtype == TMessageType.EXCEPTION:
@@ -65,14 +65,14 @@ class Client(Iface):
             x.read(iprot)
             iprot.readMessageEnd()
             raise x
-        result = getNode_result()
+        result = getRandomNode_result()
         result.read(iprot)
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
         if result.systemException is not None:
             raise result.systemException
-        raise TApplicationException(TApplicationException.MISSING_RESULT, "getNode failed: unknown result")
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "getRandomNode failed: unknown result")
 
     def getNodeForJoin(self, node):
         """
@@ -141,7 +141,7 @@ class Processor(Iface, TProcessor):
     def __init__(self, handler):
         self._handler = handler
         self._processMap = {}
-        self._processMap["getNode"] = Processor.process_getNode
+        self._processMap["getRandomNode"] = Processor.process_getRandomNode
         self._processMap["getNodeForJoin"] = Processor.process_getNodeForJoin
         self._processMap["postJoin"] = Processor.process_postJoin
         self._on_message_begin = None
@@ -166,13 +166,13 @@ class Processor(Iface, TProcessor):
             self._processMap[name](self, seqid, iprot, oprot)
         return True
 
-    def process_getNode(self, seqid, iprot, oprot):
-        args = getNode_args()
+    def process_getRandomNode(self, seqid, iprot, oprot):
+        args = getRandomNode_args()
         args.read(iprot)
         iprot.readMessageEnd()
-        result = getNode_result()
+        result = getRandomNode_result()
         try:
-            result.success = self._handler.getNode()
+            result.success = self._handler.getRandomNode()
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
@@ -187,7 +187,7 @@ class Processor(Iface, TProcessor):
             logging.exception('Unexpected exception in handler')
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
-        oprot.writeMessageBegin("getNode", msg_type, seqid)
+        oprot.writeMessageBegin("getRandomNode", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
@@ -241,7 +241,7 @@ class Processor(Iface, TProcessor):
 # HELPER FUNCTIONS AND STRUCTURES
 
 
-class getNode_args(object):
+class getRandomNode_args(object):
 
 
     def read(self, iprot):
@@ -262,7 +262,7 @@ class getNode_args(object):
         if oprot._fast_encode is not None and self.thrift_spec is not None:
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
-        oprot.writeStructBegin('getNode_args')
+        oprot.writeStructBegin('getRandomNode_args')
         oprot.writeFieldStop()
         oprot.writeStructEnd()
 
@@ -279,12 +279,12 @@ class getNode_args(object):
 
     def __ne__(self, other):
         return not (self == other)
-all_structs.append(getNode_args)
-getNode_args.thrift_spec = (
+all_structs.append(getRandomNode_args)
+getRandomNode_args.thrift_spec = (
 )
 
 
-class getNode_result(object):
+class getRandomNode_result(object):
     """
     Attributes:
      - success
@@ -327,7 +327,7 @@ class getNode_result(object):
         if oprot._fast_encode is not None and self.thrift_spec is not None:
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
-        oprot.writeStructBegin('getNode_result')
+        oprot.writeStructBegin('getRandomNode_result')
         if self.success is not None:
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
@@ -352,8 +352,8 @@ class getNode_result(object):
 
     def __ne__(self, other):
         return not (self == other)
-all_structs.append(getNode_result)
-getNode_result.thrift_spec = (
+all_structs.append(getRandomNode_result)
+getRandomNode_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [NodeID, None], None, ),  # 0
     (1, TType.STRUCT, 'systemException', [SystemException, None], None, ),  # 1
 )
