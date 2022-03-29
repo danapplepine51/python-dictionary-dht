@@ -17,10 +17,12 @@ service Chord {
   // NodeID findPredecessor(1: string key) 
   //   throws (1: SystemException systemException),
 
-  // NodeID getNodeSucc()
-  //   throws (1: SystemException systemException),
+  NodeID getNode()
+    throws (1: SystemException systemException),
 
   NodeID getNodeForJoin(1: NodeID nodeId),
+
+  void PostJoin()
 
   // NodeID getNodeForClient(),
 

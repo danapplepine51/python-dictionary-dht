@@ -1,2 +1,4 @@
 .venv
 gen-py
+__pycache__
+.vscode

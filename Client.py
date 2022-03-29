@@ -11,7 +11,7 @@ from thrift.transport import TSocket
 from thrift.transport import TTransport
 from thrift.protocol import TBinaryProtocol
 
-from Chord import Chord
+from DictionaryOps import DictionaryOps
 
 def main():
                 
@@ -25,12 +25,12 @@ def main():
     protocol = TBinaryProtocol.TBinaryProtocol(transport)
 
     # Create a client to use the protocol encoder
-    client = Chord.Client(protocol)
+    client = DictionaryOps.Client(protocol)
 
     # Connect!
     transport.open()
 
-    # msg = client.put()
+    msg = client.put("Test_key", "Test_value")
     msg = client.get("Test_Key")
     print(msg)
 
