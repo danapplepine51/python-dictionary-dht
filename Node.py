@@ -100,7 +100,9 @@ class NodeServiceHandler:
         return self.pred
     
     def showFingerTable(self) -> List[FingerTableStructure]:
-        print("######################################")
+        print("#############NEW:{}####################".format(self.id))
+        print("Pred: ", self.pred.id)
+        print("Succ: ", self.succ.id)
         for finger in self.finger_table:
             print("Range: {} To {}".format(finger.id_start, finger.end))
             print("id:{} ip:{} port:{}".format(finger.node.id, finger.node.ip, finger.node.port))
@@ -115,19 +117,25 @@ class NodeServiceHandler:
             return True
 
         if idx_start < idx_end:
-            return id > idx_start and id < idx_end
+            return (id > idx_start and id < idx_end)
         elif idx_start > idx_end:
-            return id > idx_start or id < idx_end
+            return (id > idx_start or id < idx_end)
+        elif idx_start == idx_end:
+            return (id != idx_start)
         else:
             return False
     
     def findPredecessor(self, key:str) -> NodeID:
+        
         key = int(key)
+
         if self.id >= int(self.succ.id):
             if not (key <= self.id and key > int(self.succ.id)):
+                print("Find predecessor of :{} is {}".format(key, self.id))
                 return NodeID(id=str(self.id), ip=self.ip, port=int(self.port))
         else:
             if self.id < key and key <= int(self.succ.id):
+                print("Find predecessor of :{} is {}".format(key, self.id))        
                 return NodeID(id=str(self.id), ip=self.ip, port=int(self.port))
 
         if self.id >= key:
@@ -140,6 +148,7 @@ class NodeServiceHandler:
                     transport.open()
                     pred_node = client.findPredecessor(str(key))
                     transport.close()
+                    print("Find predecessor of :{} is {}".format(key, pred_node.id))        
                     return pred_node
         else:
             for finger_id in reversed(self.finger_table):
@@ -151,15 +160,18 @@ class NodeServiceHandler:
                     transport.open()
                     pred_node = client.findPredecessor(str(key))
                     transport.close()
+                    print("Find predecessor of :{} is {}".format(key, pred_node.id))
                     return pred_node
 
+        print("Error Occur")
     def findSuccessor(self, key:str) -> NodeID:
-
         predecessor = self.findPredecessor(key)
         
         # Local call
         if predecessor.ip == self.ip and predecessor.port == self.port:
-            return self.getPredecessor()
+            successor = self.getPredecessor()
+            print("Find successor of :{} is {}".format(key, successor.id))
+            return successor
 
         # RPC call
         transport = TSocket.TSocket(predecessor.ip, predecessor.port)
@@ -169,15 +181,14 @@ class NodeServiceHandler:
         transport.open()
         successor = client.getSuccessor()
         transport.close()
-
+        print("Find successor of :{} is {}".format(key, successor.id))
         return successor;
     
     def updateFingerTable(self, successor:NodeID, idx:int):
-        # print("Update Finger Invoked")
+        print("Update Finger of id:{} with succ:{}".format(self.id, successor.id))
         successor_id = int(successor.id)
         idx1 = (int(self.id) - 1 + self.key_space) % self.key_space
         finger_id = int(self.finger_table[idx].node.id)
-        
         
         if self.inRange(successor_id, idx1, finger_id) and successor_id >= self.finger_table[idx].id_start:
             self.finger_table[idx].node = successor
@@ -197,6 +208,7 @@ class NodeServiceHandler:
         self.showFingerTable()
 
     def updatePredecessor(self, predecessor=NodeID):
+        print("Update predecessor of id:{} to {} was {}".format(self.id, predecessor.id, self.pred.id))
         self.pred = predecessor
 
     ## Node to SuperNode
@@ -214,11 +226,12 @@ class NodeServiceHandler:
             # time.sleep(1)
         
         neighbor_node = retrieved_node.neighbor_node
-        print("Received Node: id:{} ip:{} port:{}".format(neighbor_node.id, neighbor_node.ip, neighbor_node.port))
-        
+
         self.id = int(retrieved_node.assigned_id)
         neighbor_node_ip = neighbor_node.ip
         neighbor_node_port = neighbor_node.port
+
+        print("Assigned:{} Received Node: id:{} ip:{} port:{}".format(self.id, neighbor_node.id, neighbor_node.ip, neighbor_node.port))
 
         # Only fill up the finger table with id (Initialization)
         for i in range(0, self.mbits):
@@ -275,7 +288,7 @@ class NodeServiceHandler:
                     transport.open()
                     self.finger_table[i + 1].node = client.findSuccessor(str(self.finger_table[i + 1].id_start))
                     transport.close()
-            
+            self.showFingerTable()
 
             # Update successor's predecessor
             transport = TSocket.TSocket(self.succ.ip, self.succ.port)
@@ -293,7 +306,7 @@ class NodeServiceHandler:
                 predecessor = self.findPredecessor(key)
 
                 # No need to update own finger table
-                if predecessor.ip == self.ip or predecessor.port == self.port:
+                if not(predecessor.id == self.id and predecessor.ip == self.ip and predecessor.port == self.port):
                     succ_transport = TSocket.TSocket(self.succ.ip, self.succ.port)
                     succ_transport = TTransport.TBufferedTransport(succ_transport)
                     succ_protocol = TBinaryProtocol.TBinaryProtocol(succ_transport)
@@ -301,6 +314,8 @@ class NodeServiceHandler:
                     succ_transport.open()
                     succ_client.updateFingerTable(NodeID(str(self.id), self.ip, int(self.port)), i)
                     succ_transport.close()
+                else:
+                    print("Not update:")
             
         # Join is complete
         sn_client.postJoin(joined_node=NodeID(id=str(self.id), ip=self.ip, port=self.port))

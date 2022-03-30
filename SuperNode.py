@@ -18,12 +18,7 @@ class SuperNodeServiceHandler:
         self.current_size = 0
         self.mbits = mbits
         self.working = False
-        self.temp = [1, 3, 2]
-    
-    def getHashedKey(self, data:str) -> str:
-        # temp = hashlib.sha1(data.encode('utf8')).hexdigest()
-        # temp = int(temp, 16) % 2**num_nodes
-        return hashlib.sha1(data.encode('utf8')).hexdigest() % (2 ** self.mbits)
+        self.temp = [3, 0, 2]
 
     def getRandomNode(self) -> NodeID:
         # Return random node
@@ -43,13 +38,13 @@ class SuperNodeServiceHandler:
             # First node. Return its' info
             print("Join first node")
             print("Return node: assigned:{} id:{} ip:{} port:{}".format('0',incomming_node.id, incomming_node.ip, incomming_node.port))
-            incomming_node.id = '0'
-            return NodeToJoin(assigned_id='0', neighbor_node=incomming_node)
+            incomming_node.id = '1'
+            return NodeToJoin(assigned_id='1', neighbor_node=incomming_node)
         else:
             # Return random node
             # random_idx = random.randint(0, self.current_size)
             # print("Random node return id:{}".format(self.list_node[random_idx]))
-            neighbor_node = self.list_node[self.current_size - 1]
+            neighbor_node = self.list_node[len(self.list_node) - 1]
             node_to_return = NodeToJoin(assigned_id=str(self.temp[len(self.list_node) - 1]), neighbor_node=neighbor_node)
             print("Return node: assigned:{} id:{} ip:{} port:{}".format(node_to_return.assigned_id, neighbor_node.id, neighbor_node.ip, neighbor_node.port))
             return node_to_return
