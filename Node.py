@@ -120,9 +120,9 @@ class NodeServiceHandler:
     # Functions for joining and managing table
     ####################################################
     def inRange(self, id:int, idx_start:int, idx_end:int) -> bool:
-        # if (idx_end - idx_start + self.key_space) % self.key_space == 1:
-        #     print("?????")
-        #     return True
+        if (idx_end - idx_start + self.key_space) % self.key_space == 1:
+            print("?????")
+            return True
         # if idx_start < idx_end:
         #     return (id > idx_start and id < idx_end)
         # elif idx_start > idx_end:
@@ -131,9 +131,9 @@ class NodeServiceHandler:
         #     return False
 
         if idx_start < idx_end:
-            return (id >= idx_start and id < idx_end)
+            return (id > idx_start and id < idx_end)
         elif idx_start > idx_end:
-            return (id >= idx_start or id < idx_end)
+            return (id > idx_start or id < idx_end)
         elif idx_start == idx_end:
             return (id != idx_start)
         else:
@@ -188,9 +188,7 @@ class NodeServiceHandler:
         # Local call
         print("Returned predecessor:{} self:{}".format(predecessor.id, self.id))
         if int(predecessor.id) == int(self.id) and predecessor.ip == self.ip and predecessor.port == self.port:
-            #successor = self.getPredecessor()
             successor = self.getSuccessor()
-            print("Local :{} is {}".format(key, successor.id))
             return successor
 
         # RPC call
@@ -208,32 +206,37 @@ class NodeServiceHandler:
         print("Starting Update id:{} with idx:{}".format(self.id, idx))
         print("Successor? {}".format(successor.id))
         successor_id = int(successor.id)
-        # idx1 = (int(self.id) - 1 + self.key_space) % self.key_space
-        # finger_id = int(self.finger_table[idx].node.id)
-        idx_start = int(self.finger_table[idx].id_start)
-        idx_end = int(self.finger_table[idx].end)
-        idx1 = idx_start
-        finger_id = idx_end
+        finger_id = int(self.finger_table[idx].node.id)
+        idx1 = (int(self.id) - 1 + self.key_space) % self.key_space
+        
+        # idx_start = int(self.finger_table[idx].id_start)
+        # idx_end = int(self.finger_table[idx].end)
+        # idx1 = idx_start
+        # finger_id = idx_end
         print("Try to find range target:{} start:{} end:{}".format(successor_id, idx1, finger_id))
+        print("finger id start:{}".format(self.finger_table[idx].id_start))
         print("Is true???:{}".format(successor_id >= self.finger_table[idx].id_start))
         print("TURE TURE??? : {}".format(self.inRange(successor_id, idx1, finger_id)))
         if self.inRange(successor_id, idx1, finger_id) and successor_id >= self.finger_table[idx].id_start:
             print("****************************")
-            print("Update Finger of id:{} From {} to {}".format(self.id, self.finger_table[idx].node.id, successor.id))
+            print("Update Finger of id:{} idx:{}, From {} to {}".format(self.id, idx, self.finger_table[idx].node.id, successor.id))
             print("****************************")
             self.finger_table[idx].node = successor
 
             if idx == 0:
                 self.succ = successor
             
+            # Catch one circle
             if not (int(self.pred.id) == int(successor.id) and self.pred.port == successor.port):
                 transport = TSocket.TSocket(self.pred.ip, self.pred.port)
                 transport = TTransport.TBufferedTransport(transport)
                 protocol = TBinaryProtocol.TBinaryProtocol(transport)
                 client = NodeService.Client(protocol)
                 transport.open()
+                print("Call pred: {}, update".format(self.pred.id))
                 client.updateFingerTable(successor, idx)
                 transport.close()
+        print("============================")
 
     def updatePredecessor(self, predecessor=NodeID):
         print("Update predecessor of id:{} to {} was {}".format(self.id, predecessor.id, self.pred.id))
@@ -327,8 +330,7 @@ class NodeServiceHandler:
             transport.close()
 
             # Update other nodes' finger tables
-            # for i in range(0, self.mbits):
-            for i in range(0, 2):
+            for i in range(0, self.mbits):
                 # Find the last node pred whose ith finger might be current node
                 key = str((int(self.id) - 2 ** i + self.key_space + 1) % self.key_space)
                 predecessor = self.findPredecessor(key)
