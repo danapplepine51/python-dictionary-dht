@@ -19,7 +19,14 @@ class SuperNodeServiceHandler:
         self.current_size = 0
         self.mbits = mbits
         self.working = False
-        self.temp = [3, 0, 2]
+        self.assigned_id = []
+        self.temp = [1, 2, 3]
+
+    def getID(self) -> str:
+        random_idx = random.randint(0, 2**self.mbits - 1)
+        while str(random_idx) in self.assigned_id:
+            random_idx = random.randint(0, 2**self.mbits - 1)
+        return random_idx
 
     def showAllFingerTable(self):
         all_finger_tabale = []
@@ -58,17 +65,22 @@ class SuperNodeServiceHandler:
         self.working = True
         if not self.list_node:
             # First node. Return its' info
-            print("Join first node")
-            print("Return node: assigned:{} id:{} ip:{} port:{}".format('0',incomming_node.id, incomming_node.ip, incomming_node.port))
-            incomming_node.id = '1'
-            return NodeToJoin(assigned_id='1', neighbor_node=incomming_node)
+            incomming_node.id = '0'
+            node_to_return = NodeToJoin(assigned_id='0', neighbor_node=incomming_node)
+            #### Randomize
+            # random_id = str(self.getID())
+            # incomming_node.id = random_id
+            return node_to_return
         else:
-            # Return random node
-            # random_idx = random.randint(0, self.current_size)
-            # print("Random node return id:{}".format(self.list_node[random_idx]))
             neighbor_node = self.list_node[len(self.list_node) - 1]
             node_to_return = NodeToJoin(assigned_id=str(self.temp[len(self.list_node) - 1]), neighbor_node=neighbor_node)
-            print("Return node: assigned:{} id:{} ip:{} port:{}".format(node_to_return.assigned_id, neighbor_node.id, neighbor_node.ip, neighbor_node.port))
+
+            #### Randomize
+            # random_idx = random.randint(0, len(self.list_node) - 1)
+            # neighbor_node = self.list_node[random_idx]
+            # random_id = str(self.getID())
+            # node_to_return = NodeToJoin(assigned_id=random_id, neighbor_node=neighbor_node)
+            # print("Return node: assigned:{} id:{} ip:{} port:{}".format(node_to_return.assigned_id, neighbor_node.id, neighbor_node.ip, neighbor_node.port))
             return node_to_return
 
     def postJoin(self, joined_node:NodeID):
@@ -76,7 +88,7 @@ class SuperNodeServiceHandler:
         
         self.list_node.append(joined_node)
         self.working = False
-        
+        self.assigned_id.append(joined_node.id)
         ## Temporary
         print("Joined node list")
         print(self.list_node)
