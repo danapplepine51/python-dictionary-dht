@@ -2,6 +2,7 @@ import hashlib
 from lib2to3.pytree import Node
 from ntpath import join
 import random
+import time
 
 from thrift.transport import TSocket
 from thrift.transport import TTransport
@@ -22,7 +23,7 @@ class SuperNodeServiceHandler:
     def getHashedKey(self, data:str) -> str:
         # temp = hashlib.sha1(data.encode('utf8')).hexdigest()
         # temp = int(temp, 16) % 2**num_nodes
-        return hashlib.sha1(data.encode('utf8')).hexdigest() % 2 ** self.mbits
+        return hashlib.sha1(data.encode('utf8')).hexdigest() % (2 ** self.mbits)
 
     def getRandomNode(self) -> NodeID:
         # Return random node
@@ -34,10 +35,10 @@ class SuperNodeServiceHandler:
         # print("Start to join from ip:{}, port:{}".format(incomming_node.ip, incomming_node.port))
         # id = str(self.current_size * 2**self.m_bits // self.num_nodes)
         if self.working:
-            return NodeToJoin(assigned_id='NACK', node=incomming_node)
+            print("Working")
+            return NodeToJoin(assigned_id='NACK', neighbor_node=incomming_node)
 
         self.working = True
-
         if not self.list_node:
             # First node. Return its' info
             print("Join first node")
@@ -72,11 +73,11 @@ def main():
     tfactory = TTransport.TBufferedTransportFactory()
     pfactory = TBinaryProtocol.TBinaryProtocolFactory()
 
-    server = TServer.TSimpleServer(processor, transport, tfactory, pfactory)
+    # server = TServer.TSimpleServer(processor, transport, tfactory, pfactory)
 
     # You could do one of these for a multithreaded server
-    # server = TServer.TThreadedServer(
-    #     processor, transport, tfactory, pfactory)
+    server = TServer.TThreadedServer(
+        processor, transport, tfactory, pfactory)
     # server = TServer.TThreadPoolServer(
     #     processor, transport, tfactory, pfactory)
     try:

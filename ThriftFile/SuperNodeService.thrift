@@ -1,7 +1,3 @@
-exception SystemException {
-  1: optional string message
-}
-
 struct NodeID {
   1: string id;
   2: string ip;
@@ -15,8 +11,7 @@ struct NodeToJoin {
 
 service SuperNodeService {
 
-  NodeID getRandomNode()
-    throws (1: SystemException systemException),
+  NodeID getRandomNode(),
 
   NodeToJoin getNodeForJoin(1: NodeID node),
 
