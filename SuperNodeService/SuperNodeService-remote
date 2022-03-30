@@ -27,6 +27,7 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('  NodeID getRandomNode()')
     print('  NodeToJoin getNodeForJoin(NodeID node)')
     print('  void postJoin(NodeID joined_node)')
+    print('  FingerTableList showAllFingerTable()')
     print('')
     sys.exit(0)
 
@@ -123,6 +124,12 @@ elif cmd == 'postJoin':
         print('postJoin requires 1 args')
         sys.exit(1)
     pp.pprint(client.postJoin(eval(args[0]),))
+
+elif cmd == 'showAllFingerTable':
+    if len(args) != 0:
+        print('showAllFingerTable requires 0 args')
+        sys.exit(1)
+    pp.pprint(client.showAllFingerTable())
 
 else:
     print('Unrecognized method %s' % cmd)

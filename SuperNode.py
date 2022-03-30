@@ -10,7 +10,8 @@ from thrift.protocol import TBinaryProtocol
 from thrift.server import TServer
 
 from SuperNodeService import SuperNodeService
-from SuperNodeService.ttypes import NodeID, NodeToJoin
+from SuperNodeService.ttypes import NodeID, NodeToJoin, AllFingerTable
+from NodeService import NodeService
 
 class SuperNodeServiceHandler:
     def __init__(self, mbits=2) -> None:
@@ -19,6 +20,27 @@ class SuperNodeServiceHandler:
         self.mbits = mbits
         self.working = False
         self.temp = [3, 0, 2]
+
+    def showAllFingerTable(self):
+        all_finger_tabale = []
+        for node in self.list_node:
+            transport = TSocket.TSocket(node.ip, node.port)
+            transport = TTransport.TBufferedTransport(transport)
+            protocol = TBinaryProtocol.TBinaryProtocol(transport)
+            client = NodeService.Client(protocol)
+
+            transport.open()
+            finger_table = client.showFingerTable()
+            all_finger_tabale.append(finger_table)
+            print("######################################")
+            print("id: {}, ip: {}, port: {}".format(node.id, node.ip, node.port))
+            for finger in finger_table:
+                print("Range: {} To {}".format(finger.idx_start, finger.idx_end))
+                print("id:{} ip:{} port:{}".format(finger.node.id, finger.node.ip, finger.node.port))
+                print("----------------------------------------")
+            print("######################################")
+        transport.close()
+        return all_finger_tabale[0]
 
     def getRandomNode(self) -> NodeID:
         # Return random node

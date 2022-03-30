@@ -21,7 +21,7 @@ from typing import List
 
 from NodeService import NodeService
 from SuperNodeService import SuperNodeService
-from SuperNodeService.ttypes import NodeID
+from SuperNodeService.ttypes import NodeID, AllFingerTable
 
 class FingerTableStructure:
     def __init__(self, id_start=None, end=None, node=None) -> None:
@@ -98,16 +98,23 @@ class NodeServiceHandler:
 
     def getPredecessor(self) -> NodeID:
         return self.pred
-    
+
+
     def showFingerTable(self) -> List[FingerTableStructure]:
-        print("#############NEW:{}####################".format(self.id))
-        print("Pred: ", self.pred.id)
-        print("Succ: ", self.succ.id)
+        lst = []
         for finger in self.finger_table:
-            print("Range: {} To {}".format(finger.id_start, finger.end))
-            print("id:{} ip:{} port:{}".format(finger.node.id, finger.node.ip, finger.node.port))
-        print("######################################")
-        return self.finger_table
+            lst.append(AllFingerTable(idx_start=finger.id_start, idx_end=finger.end, node=finger.node))
+        return lst
+
+    # def showFingerTable(self) -> List[FingerTableStructure]:
+    #     print("#############NEW:{}####################".format(self.id))
+    #     print("Pred: ", self.pred.id)
+    #     print("Succ: ", self.succ.id)
+    #     for finger in self.finger_table:
+    #         print("Range: {} To {}".format(finger.id_start, finger.end))
+    #         print("id:{} ip:{} port:{}".format(finger.node.id, finger.node.ip, finger.node.port))
+    #     print("######################################")
+    #     return self.finger_table
 
     ####################################################
     # Functions for joining and managing table
@@ -300,22 +307,25 @@ class NodeServiceHandler:
             transport.close()
 
             # Update other nodes' finger tables
+            print("This id:{}".format(self.id))
             for i in range(0, self.mbits):
                 # Find the last node pred whose ith finger might be current node
                 key = str((self.id - 2 ** i + self.key_space + 1) % self.key_space)
                 predecessor = self.findPredecessor(key)
 
                 # No need to update own finger table
+                print("Key: {}, pred: {}".format(key, predecessor.id))
                 if not(predecessor.id == self.id and predecessor.ip == self.ip and predecessor.port == self.port):
-                    succ_transport = TSocket.TSocket(self.succ.ip, self.succ.port)
-                    succ_transport = TTransport.TBufferedTransport(succ_transport)
-                    succ_protocol = TBinaryProtocol.TBinaryProtocol(succ_transport)
-                    succ_client = NodeService.Client(succ_protocol)
-                    succ_transport.open()
-                    succ_client.updateFingerTable(NodeID(str(self.id), self.ip, int(self.port)), i)
-                    succ_transport.close()
+                # if predecessor.ip == self.ip and predecessor.port == self.port:
+                    pred_transport = TSocket.TSocket(predecessor.ip, predecessor.port)
+                    pred_transport = TTransport.TBufferedTransport(pred_transport)
+                    pred_protocol = TBinaryProtocol.TBinaryProtocol(pred_transport)
+                    pred_client = NodeService.Client(pred_protocol)
+                    pred_transport.open()
+                    pred_client.updateFingerTable(NodeID(str(self.id), self.ip, int(self.port)), i)
+                    pred_transport.close()
                 else:
-                    print("Not update:")
+                    pass
             
         # Join is complete
         sn_client.postJoin(joined_node=NodeID(id=str(self.id), ip=self.ip, port=self.port))
@@ -340,11 +350,11 @@ def main():
     tfactory = TTransport.TBufferedTransportFactory()
     pfactory = TBinaryProtocol.TBinaryProtocolFactory()
 
-    server = TServer.TSimpleServer(processor, transport, tfactory, pfactory)
+    # server = TServer.TSimpleServer(processor, transport, tfactory, pfactory)
 
     # You could do one of these for a multithreaded server
-    # server = TServer.TThreadedServer(
-    #     processor, transport, tfactory, pfactory)
+    server = TServer.TThreadedServer(
+        processor, transport, tfactory, pfactory)
     # server = TServer.TThreadPoolServer(
     #     processor, transport, tfactory, pfactory)
     try:
