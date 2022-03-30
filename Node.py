@@ -7,63 +7,84 @@ import os
 import time
 from typing import DefaultDict
 
-# sys.path.insert(0, glob.glob('/project/song0254/csci5105/lib/thrift-0.15.0/lib/py/build/lib*')[0])
+sys.path.insert(0, glob.glob('./lib/lib*')[0])
 
 from thrift.transport import TSocket
 from thrift.transport import TTransport
 from thrift.protocol import TBinaryProtocol
 from thrift.server import TServer
 
-from os import listdir
-from os.path import isfile, join
 import hashlib
+import socket
 from typing import List
 
 from NodeService import NodeService
 from SuperNodeService import SuperNodeService
-from SuperNodeService.ttypes import NodeID
+from SuperNodeService.ttypes import NodeID, AllFingerTable
+
+MAX_NODE_NUM=3
 
 class FingerTableStructure:
-    def __init__(self, id_start=None, end=None, node=None) -> None:
+    def __init__(self, id_start=None, id_end=None, node=None) -> None:
         self.id_start = id_start
-        self.end = end
+        self.id_end = id_end
         self.node: NodeID = node
 
 class NodeServiceHandler:
-    def __init__(self, ip='localhost', port=9197):
-        self.dictionary = {'Test_Key': 'Test_Value'}
-        self.finger_table : List[FingerTableStructure] = []
-        self.info = NodeID(id=0, ip=ip, port=port)
+    def __init__(self, ip='localhost', port=9197, super_node_ip='localhost', super_node_port=9500):
+        self.dictionary = {}
+        self.cache = {}
+        
         self.id = 0
         self.ip = ip
         self.port = port
+        self.super_node_ip = super_node_ip
+        self.super_node_port = super_node_port
+
+        self.finger_table : List[FingerTableStructure] = []
         self.succ = 0
         self.pred = 0
-        self.super_node_ip = 'localhost'
-        self.super_node_port = 9500
-        self.mbits = 2
+        self.mbits = MAX_NODE_NUM
         self.key_space = 2**self.mbits
     
     def getHashedKey(self, data:str) -> str:
-        return hashlib.sha1(data.encode('utf8')).hexdigest() % (2 ** self.mbits)
+        return int(hashlib.sha1(data.encode('utf8')).hexdigest(),16) % (2 ** self.mbits)
 
     ####################################################
     # Functions for put and get
-    ####################################################
+    ###################################################@
     def put(self, key:str, value:str):
-        print("Setting request from client: {}, value: {}".format(key, value))
+        # print("Setting request from client: {}, value: {}".format(key, value))
+        # Caching key and value
+        if key not in self.cache:
+            self.cache[key] = value
+
         hashed_key = self.getHashedKey(key)
+        print("id: {}, key:{}, hashed: {}".format(self.id, key, hashed_key))
         # The key belongs to this node
         if self.inRange(int(hashed_key), int(self.pred.id), (int(self.id) + 1) % self.key_space):
-            print("Putting value of key:{} into id:{}".format(key, self.id))
+            print("Putting value of key:{} into id:{} hashed:{}".format(key, self.id, int(hashed_key)))
             self.dictionary[key] = value
         else:
             # Find the node
             node = None
 
-            for i in range(self.mbits, -1, -1):
-                if self.inRange(int(key), int(self.finger_table[i].id_start - 1 + self.key_space) % self.key_space, self.finger_table[i].end):
-                    node = self.finger_table[i].node
+            # for i in range(self.mbits, -1, -1):
+            #     if self.inRange(int(hashed_key), int(self.finger_table[i].id_start - 1 + self.key_space) % self.key_space, self.finger_table[i].id_end):
+            #         node = self.finger_table[i].node
+            for finger in reversed(self.finger_table):
+                idx1 = int(finger.id_start - 1 + self.key_space) % self.key_space
+                idx2 = finger.id_end
+                print("key:{} from:{} to:{}".format(hashed_key, idx1, idx2))
+                if self.inRange(int(hashed_key), idx1, idx2):
+                    node = finger.node
+
+            # if not node:
+            #     print("shouldn't be printed")
+            #     return
+            if self.ip == node.ip and self.port == node.port and self.id == node.id:
+                print("SOMETHING WRONG")
+                return
 
             transport = TSocket.TSocket(node.ip, node.port)
             transport = TTransport.TBufferedTransport(transport)
@@ -74,15 +95,24 @@ class NodeServiceHandler:
             transport.close()
 
     def get(self, key):
-        print("Getting request from client: " + key)
+        # print("Getting request from client: " + key)
+
+        # Check cache first
+        if key in self.cache:
+            print("Get from cached key")
+            return self.cache[key]
+
         # The key belongs to this node
         hashed_key = self.getHashedKey(key)
         if self.inRange(int(hashed_key), int(self.pred.id), (int(self.id) + 1) % self.key_space):
-            print("Getting value of key:{} from id:{}".format(key, self.id))
-            return self.dictionary[key]
+            if key not in self.dictionary:
+                return "NOT FOUND"
+            else:
+                print("Getting value of key:{} from id:{}".format(key, self.id))
+                return self.dictionary[key]
         else:
             for i in range(self.mbits, -1, -1):
-                if self.inRange(int(key), int(self.finger_table[i].id_start - 1 + self.key_space) % self.key_space, self.finger_table[i].end):
+                if self.inRange(int(hashed_key), int(self.finger_table[i].id_start - 1 + self.key_space) % self.key_space, self.finger_table[i].id_end):
                     node = self.finger_table[i].node
 
             transport = TSocket.TSocket(node.ip, node.port)
@@ -100,65 +130,122 @@ class NodeServiceHandler:
         return self.pred
     
     def showFingerTable(self) -> List[FingerTableStructure]:
-        print("######################################")
+        lst = []
+    # def showFingerTable(self):
+        # print("######################################")
+        # for finger in self.finger_table:
+        #     print("Range: {} To {}".format(finger.id_start, finger.id_end))
+        #     print("id:{} ip:{} port:{}".format(finger.node.id, finger.node.ip, finger.node.port))
+        # print("######################################")
         for finger in self.finger_table:
-            print("Range: {} To {}".format(finger.id_start, finger.end))
-            print("id:{} ip:{} port:{}".format(finger.node.id, finger.node.ip, finger.node.port))
-        print("######################################")
-        return self.finger_table
+            lst.append(AllFingerTable(idx_start=finger.id_start, idx_end=finger.id_end, node=finger.node))
+        return lst
 
     ####################################################
     # Functions for joining and managing table
     ####################################################
     def inRange(self, id:int, idx_start:int, idx_end:int) -> bool:
         if (idx_end - idx_start + self.key_space) % self.key_space == 1:
+            print("From {} To {}".format(idx_start, idx_end))
             return True
 
         if idx_start < idx_end:
-            return id > idx_start and id < idx_end
+            return (id > idx_start and id < idx_end)
         elif idx_start > idx_end:
-            return id > idx_start or id < idx_end
+            return (id > idx_start or id < idx_end)
         else:
             return False
-    
-    def findPredecessor(self, key:str) -> NodeID:
-        key = int(key)
-        if self.id >= int(self.succ.id):
-            if not (key <= self.id and key > int(self.succ.id)):
-                return NodeID(id=str(self.id), ip=self.ip, port=int(self.port))
-        else:
-            if self.id < key and key <= int(self.succ.id):
-                return NodeID(id=str(self.id), ip=self.ip, port=int(self.port))
 
-        if self.id >= key:
-            for finger_id in reversed(self.finger_table):
-                if not (int(finger_id.node.id) <= self.id and int(finger_id.node.id) > key):
-                    transport = TSocket.TSocket(finger_id.node.ip, finger_id.node.port)
-                    transport = TTransport.TBufferedTransport(transport)
-                    protocol = TBinaryProtocol.TBinaryProtocol(transport)
-                    client = NodeService.Client(protocol)
-                    transport.open()
-                    pred_node = client.findPredecessor(str(key))
-                    transport.close()
-                    return pred_node
-        else:
-            for finger_id in reversed(self.finger_table):
-                if int(finger_id.node.id) > self.id and int(finger_id.node.id) <= key:
-                    transport = TSocket.TSocket(finger_id.node.ip, finger_id.node.port)
-                    transport = TTransport.TBufferedTransport(transport)
-                    protocol = TBinaryProtocol.TBinaryProtocol(transport)
-                    client = NodeService.Client(protocol)
-                    transport.open()
-                    pred_node = client.findPredecessor(str(key))
-                    transport.close()
-                    return pred_node
+    def findClosestPrecedingFinger(self, key:str) -> NodeID:
+        print("Find Closest:{}", key)
+        for i in range(self.mbits - 1, -1, -1):
+            idx = int(self.finger_table[i].node.id)
+            idx1 = int(self.id)
+            idx2 = int(key)
+            if self.inRange(idx, idx1, idx2):
+                return self.finger_table[i].node;
+            
+        return self.pred;
+    
+
+    def findPredecessor(self, key:str) -> NodeID:
+        # String[] nodeInfo_ = {address, String.valueOf(port), String.valueOf(id)};
+        node_info = NodeID(self.id, self.ip, self.port)
+        # Integer successorID = Integer.valueOf(getSuccessor().split("\\s*,\\s*")[2]);
+        doesntBelongToRange = not self.inRange(int(key), int(self.id), (int(self.succ.id) + 1) % self.key_space)
+        while (doesntBelongToRange):
+            # // update nodeInfo_
+            if node_info.ip == self.ip and node_info.port == self.port:
+                # // local procedure call
+                node_info = self.findClosestPrecedingFinger(key);
+            else:
+                # // remote procedure call
+                transport = TSocket.TSocket(node_info.ip, node_info.port)
+                transport = TTransport.TBufferedTransport(transport)
+                protocol = TBinaryProtocol.TBinaryProtocol(transport)
+                client = NodeService.Client(protocol)
+                transport.open()
+                node_info = client.findClosestPrecedingFinger(str(key))
+                transport.close()
+
+            # // update doesntBelongToRange
+            if node_info.ip == self.ip and node_info.port == self.port:
+                # // local procedure call
+                successor_id = self.getSuccessor().id
+                doesntBelongToRange = not self.inRange(int(key), int(node_info.id), (int(successor_id) + 1) % self.key_space)
+            else:
+                # // remote procedure call
+                transport = TSocket.TSocket(node_info.ip, node_info.port)
+                transport = TTransport.TBufferedTransport(transport)
+                protocol = TBinaryProtocol.TBinaryProtocol(transport)
+                client = NodeService.Client(protocol)
+                transport.open()
+                successor_id = client.getSuccessor().id
+                doesntBelongToRange = not self.inRange(int(key), int(node_info.id), (int(successor_id) + 1) % self.key_space)
+                transport.close()
+        return node_info
+        # print("Find Predecessor of {}".format(key))
+        # key = int(key)
+        # if self.id >= int(self.succ.id):
+        #     if not (key <= self.id and key > int(self.succ.id)):
+        #         print("{} of Predecessor is {}".format(key, self.id))
+        #         return NodeID(id=str(self.id), ip=self.ip, port=int(self.port))
+        # else:
+        #     if self.id < key and key <= int(self.succ.id):
+        #         print("{} of Predecessor is {}".format(key, self.id))
+        #         return NodeID(id=str(self.id), ip=self.ip, port=int(self.port))
+
+        # if self.id >= key:
+        #     for finger_id in reversed(self.finger_table):
+        #         if not (int(finger_id.node.id) <= self.id and int(finger_id.node.id) > key):
+        #             transport = TSocket.TSocket(finger_id.node.ip, finger_id.node.port)
+        #             transport = TTransport.TBufferedTransport(transport)
+        #             protocol = TBinaryProtocol.TBinaryProtocol(transport)
+        #             client = NodeService.Client(protocol)
+        #             transport.open()
+        #             pred_node = client.findPredecessor(str(key))
+        #             transport.close()
+        #             print("{} of Predecessor is {}".format(key, pred_node.id))
+        #             return pred_node
+        # else:
+        #     for finger_id in reversed(self.finger_table):
+        #         if int(finger_id.node.id) > self.id and int(finger_id.node.id) <= key:
+        #             transport = TSocket.TSocket(finger_id.node.ip, finger_id.node.port)
+        #             transport = TTransport.TBufferedTransport(transport)
+        #             protocol = TBinaryProtocol.TBinaryProtocol(transport)
+        #             client = NodeService.Client(protocol)
+        #             transport.open()
+        #             pred_node = client.findPredecessor(str(key))
+        #             transport.close()
+        #             print("{} of Predecessor is {}".format(key, pred_node.id))
+        #             return pred_node
 
     def findSuccessor(self, key:str) -> NodeID:
-
-        predecessor = self.findPredecessor(key)
         
+        predecessor = self.findPredecessor(key)
         # Local call
         if predecessor.ip == self.ip and predecessor.port == self.port:
+            print("{} of Successor is {}".format(key, self.getPredecessor().id))
             return self.getPredecessor()
 
         # RPC call
@@ -170,16 +257,17 @@ class NodeServiceHandler:
         successor = client.getSuccessor()
         transport.close()
 
+        print("{} of Successor is {}".format(key, successor.id))
         return successor;
-    
+
     def updateFingerTable(self, successor:NodeID, idx:int):
-        # print("Update Finger Invoked")
+        print("Update Finger id:{} succ:{}, idx:{}".format(self.id, successor, idx))
         successor_id = int(successor.id)
         idx1 = (int(self.id) - 1 + self.key_space) % self.key_space
         finger_id = int(self.finger_table[idx].node.id)
         
         
-        if self.inRange(successor_id, idx1, finger_id) and successor_id >= self.finger_table[idx].id_start:
+        if (self.inRange(successor_id, idx1, finger_id) and successor_id >= self.finger_table[idx].id_start):
             self.finger_table[idx].node = successor
 
             if idx == 0:
@@ -194,7 +282,7 @@ class NodeServiceHandler:
                 client.updateFingerTable(successor, idx)
                 transport.close()
 
-        self.showFingerTable()
+        # self.showFingerTable()
 
     def updatePredecessor(self, predecessor=NodeID):
         self.pred = predecessor
@@ -223,8 +311,8 @@ class NodeServiceHandler:
         # Only fill up the finger table with id (Initialization)
         for i in range(0, self.mbits):
             id_start = (int(self.id) + 2**i) % self.key_space
-            end = (int(self.id) + 2**(i+1)) % self.key_space
-            self.finger_table.append(FingerTableStructure(id_start=id_start, end=end))
+            id_end = (int(self.id) + 2**(i+1)) % self.key_space
+            self.finger_table.append(FingerTableStructure(id_start=id_start, id_end=id_end))
 
         # This node is the first to join
         if self.ip == neighbor_node_ip and self.port == neighbor_node_port:
@@ -289,12 +377,13 @@ class NodeServiceHandler:
             # Update other nodes' finger tables
             for i in range(0, self.mbits):
                 # Find the last node pred whose ith finger might be current node
-                key = str((self.id - 2 ** i + self.key_space + 1) % self.key_space)
+                key = str((int(self.id) - 2 ** i + self.key_space + 1) % self.key_space)
                 predecessor = self.findPredecessor(key)
 
                 # No need to update own finger table
-                if predecessor.ip == self.ip or predecessor.port == self.port:
-                    succ_transport = TSocket.TSocket(self.succ.ip, self.succ.port)
+                if predecessor.ip != self.ip or predecessor.port != self.port:
+                    # succ_transport = TSocket.TSocket(self.succ.ip, self.succ.port)
+                    succ_transport = TSocket.TSocket(predecessor.ip, predecessor.port)
                     succ_transport = TTransport.TBufferedTransport(succ_transport)
                     succ_protocol = TBinaryProtocol.TBinaryProtocol(succ_transport)
                     succ_client = NodeService.Client(succ_protocol)
@@ -307,13 +396,11 @@ class NodeServiceHandler:
         sn_transport.close()
         
 
-def main():
+def main(port=9200, super_node_ip='localhost', super_node_port=9500):
     node = None
-    port = sys.argv[1]
-    if port:
-        node = NodeServiceHandler(port=int(port))
-    else:
-        node = NodeServiceHandler()
+    ip = str(socket.gethostbyname(socket.gethostname()))
+    node = NodeServiceHandler(ip=ip, port=port, super_node_ip=super_node_ip, super_node_port=super_node_port)
+
     node.startJoin()
     node.showFingerTable()
 
@@ -325,13 +412,13 @@ def main():
     tfactory = TTransport.TBufferedTransportFactory()
     pfactory = TBinaryProtocol.TBinaryProtocolFactory()
 
-    server = TServer.TSimpleServer(processor, transport, tfactory, pfactory)
+    # server = TServer.TSimpleServer(processor, transport, tfactory, pfactory)
 
     # You could do one of these for a multithreaded server
     # server = TServer.TThreadedServer(
     #     processor, transport, tfactory, pfactory)
-    # server = TServer.TThreadPoolServer(
-    #     processor, transport, tfactory, pfactory)
+    server = TServer.TThreadPoolServer(
+        processor, transport, tfactory, pfactory)
     try:
         print('Starting the server...')
         server.serve()
@@ -342,4 +429,9 @@ def main():
     print('done.')
 
 if __name__ == '__main__':
-    main()
+    
+    if len(sys.argv) >= 4:
+        main(port=int(sys.argv[1]), super_node_ip=sys.argv[2], super_node_port=int(sys.argv[3]))
+    else:
+        main()
+    
