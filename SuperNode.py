@@ -67,7 +67,7 @@ class SuperNodeServiceHandler:
         #     if random_idx not in self.assigned_id:
         #         break;
         # return str(random_idx)
-        node_id = str(self.next_node_idx * self.key_space // (MAX_NODE_NUM + 1))
+        node_id = str(self.next_node_idx)
         self.next_node_idx += 1
         return node_id
         # return str(int(hashlib.sha1(data.encode('utf8')).hexdigest(),16) % (2 ** self.mbits))
