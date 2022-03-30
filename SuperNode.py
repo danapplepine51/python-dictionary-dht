@@ -18,7 +18,7 @@ from SuperNodeService import SuperNodeService
 from SuperNodeService.ttypes import NodeID, NodeToJoin, AllFingerTable
 from NodeService import NodeService
 
-MAX_NODE_NUM = 3
+MAX_NODE_NUM = 2
 
 class FingerTableStructure:
     def __init__(self, id_start=None, id_end=None, node=None) -> None:
@@ -63,11 +63,11 @@ class SuperNodeServiceHandler:
 
         # random_idx = -1
         # while True:
-        #     random_idx = str(random.randint(0, self.key_space))
+        #     random_idx = str(random.randint(0, self.key_space - 1))
         #     if random_idx not in self.assigned_id:
         #         break;
         # return str(random_idx)
-        node_id = str(self.next_node_idx * 2 ** self.mbits // MAX_NODE_NUM)
+        node_id = str(self.next_node_idx * self.key_space // (MAX_NODE_NUM + 1))
         self.next_node_idx += 1
         return node_id
         # return str(int(hashlib.sha1(data.encode('utf8')).hexdigest(),16) % (2 ** self.mbits))
