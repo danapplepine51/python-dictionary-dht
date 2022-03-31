@@ -14,13 +14,22 @@ from SuperNodeService.ttypes import NodeID, NodeToJoin, AllFingerTable
 from NodeService import NodeService
 
 class SuperNodeServiceHandler:
-    def __init__(self, mbits=2) -> None:
+    def __init__(self, num_node= 5, mbits=3) -> None:
         self.list_node = []
         self.current_size = 0
         self.mbits = mbits
         self.working = False
         self.assigned_id = []
-        self.temp = [1, 2, 3]
+        self.temp = [1, 3, 4, 5, 6]
+        self.node_id_list = []
+
+        # Initialize the random node
+        while len(self.node_id_list) <= num_node:
+            rand_idx = random.randint(0, 2**self.mbits - 1)
+            while rand_idx in self.node_id_list:
+                rand_idx = random.randint(0, 2**self.mbits - 1)
+            self.node_id_list.append(rand_idx)
+        self.node_id_list.sort()
 
     def getID(self) -> str:
         random_idx = random.randint(0, 2**self.mbits - 1)
