@@ -131,7 +131,7 @@ class NodeServiceHandler:
         #     return False
 
         if idx_start < idx_end:
-            return (id > idx_start and id < idx_end)
+            return (id >= idx_start and id < idx_end)
         elif idx_start > idx_end:
             return (id > idx_start or id < idx_end)
         elif idx_start == idx_end:
